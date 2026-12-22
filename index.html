@@ -551,7 +551,14 @@ km.FUNDS = [km.G, km.K, km.D, km.O];
 km.LEFT = [taxName, '特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金', '譲与税・各種交付金', '国庫支出金', prefGrant, bondName, '基金の取り崩しなど', 'その他の収入'];
 km.yen = (v) => {
   v = Number(v); const a = Math.abs(v);
-  if (a >= 100000) return (v / 100000).toLocaleString('ja-JP', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '億円';
+  if (a >= 100000) {
+    const o10 = Math.round(a / 10000);
+    if (o10 >= 100000) {
+      const cho = Math.floor(o10 / 100000), rem = (o10 % 100000) / 10;
+      return (v < 0 ? '−' : '') + cho.toLocaleString('ja-JP') + '兆' + (rem ? rem.toLocaleString('ja-JP', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '億' : '') + '円';
+    }
+    return (v / 100000).toLocaleString('ja-JP', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '億円';
+  }
   if (a >= 10) return Math.round(v / 10).toLocaleString('ja-JP') + '万円';
   return v.toLocaleString('ja-JP') + '千円';
 };
@@ -1277,7 +1284,11 @@ function render(el, mode) {
   if (mode === 'ruiji' && (CC.ruijiCriteria || []).length) {
     const why = km.mk('div', 'km-card km-why');
     why.append(km.mk('h2', null, '比較先の選び方'));
-    why.append(km.mk('p', null, `総務省は、全国の市町村を人口と産業の形でグループ（類似団体）に分け、財政を比べる物差しにしています。${SELF_NAME}のグループは「${C.group}」${CC.ruijiGroupDesc ? `（${CC.ruijiGroupDesc}）` : ''}で、全国に${C.group_total}団体あります。次の観点で比較先を選びました。`));
+    const isSystemGroup = /^(政令指定都市|中核市|施行時特例市|特例市|特別区)/.test(C.group || '');
+    const groupIntro = isSystemGroup
+      ? '総務省は、政令指定都市・中核市・特別区などの制度上の区分や、人口と産業の形による区分（類似団体）で全国の自治体を分け、財政を比べる物差しにしています。'
+      : '総務省は、全国の市町村を人口と産業の形でグループ（類似団体）に分け、財政を比べる物差しにしています。';
+    why.append(km.mk('p', null, `${groupIntro}${SELF_NAME}の区分は「${C.group}」${CC.ruijiGroupDesc ? `（${CC.ruijiGroupDesc}）` : ''}で、全国に${C.group_total}団体あります。次の観点で比較先を選びました。`));
     const ol = km.mk('ol');
     (CC.ruijiCriteria || []).forEach((s) => ol.append(km.mk('li', null, s)));
     why.append(ol);
@@ -1400,13 +1411,17 @@ dash.draw('cmp-ruiji', (el) => render(el, 'ruiji'));
 
 const oku = (v) => {
   if (v == null) return '—';
+  const a = Math.abs(v), o10 = Math.round(a / 10000);
+  if (o10 >= 100000) {
+    const cho = Math.floor(o10 / 100000), rem = (o10 % 100000) / 10;
+    return (v < 0 ? '−' : '') + cho.toLocaleString('ja-JP') + '兆' + (rem ? rem.toLocaleString('ja-JP', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '億' : '') + '円';
+  }
   return (v / 100000).toLocaleString('ja-JP', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '億円';
 };
 const okuS = (v) => {
   if (v == null) return '—';
   const s = v < 0 ? '−' : v > 0 ? '+' : '±';
-  const a = Math.abs(v);
-  return s + (a / 100000).toLocaleString('ja-JP', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '億円';
+  return s + oku(Math.abs(v));
 };
 const KS = () => C.series[SELF];
 const yz = (v) => (v == null ? '—' : v === 0 ? '0円' : km.yen(v));
