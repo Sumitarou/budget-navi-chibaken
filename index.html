@@ -330,7 +330,7 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
   <section class="km-head" data-mode-only="budget">
     <h1 id="top"><span data-cfg="municipality.fiscalYear"></span> <span data-cfg="municipality.name"></span> 一般会計 当初予算</h1>
     <p class="km-meta"><span data-cfg="municipality.budgetSourceLabel"></span>から作成</p>
-    <p class="km-lead"><span data-cfg="municipality.fiscalYear"></span>の<span data-cfg="municipality.name"></span>一般会計の当初予算は <b data-draw="s-total" data-source="c_summary" data-field="total_oku">—</b>億円。前年度<span data-draw="s-dir">—</span>。<span data-draw="s-upwrap">—</span></p>
+    <p class="km-lead"><span data-cfg="municipality.fiscalYear"></span>の<span data-cfg="municipality.name"></span>一般会計の当初予算は <b data-draw="s-total" data-source="c_summary" data-field="total_yen">—</b>。前年度<span data-draw="s-dir">—</span>。<span data-draw="s-upwrap">—</span></p>
     <div class="km-disclaimer"><strong data-draw="badge-label">非公式</strong>　<span data-cfg="operator.disclaimer"></span></div>
   </section>
 
@@ -343,10 +343,10 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
 
   <section id="flow" data-section="flow" role="tabpanel" aria-labelledby="tab-flow">
     <div class="km-stats">
-      <div class="km-card km-stat"><div class="k">一般会計 当初予算</div><div class="v"><span data-draw="s-total2" data-source="c_summary" data-field="total_oku">—</span><small>億円</small></div><div class="s">前年度比 <span data-draw="s-diff2" data-source="c_summary" data-field="diff_oku">—</span>億円</div></div>
-      <div class="km-card km-stat"><div class="k">うち 一般財源（使い道が自由なお金）</div><div class="v"><span data-draw="s-ippan" data-source="c_summary" data-field="ippan_oku">—</span><small>億円</small></div><div class="s">予算全体の <span data-draw="s-ippanpct" data-source="c_summary" data-field="ippan_pct">—</span>%</div></div>
+      <div class="km-card km-stat"><div class="k">一般会計 当初予算</div><div class="v"><span data-draw="s-total2" data-source="c_summary" data-field="total_yen">—</span></div><div class="s">前年度比 <span data-draw="s-diff2" data-source="c_summary" data-field="diff_signed_yen">—</span></div></div>
+      <div class="km-card km-stat"><div class="k">うち 一般財源（使い道が自由なお金）</div><div class="v"><span data-draw="s-ippan" data-source="c_summary" data-field="ippan_yen">—</span></div><div class="s">予算全体の <span data-draw="s-ippanpct" data-source="c_summary" data-field="ippan_pct">—</span>%</div></div>
       <div class="km-card km-stat"><div class="k"><span data-cfg="municipality.residentTerm">市民</span>1人あたりの予算</div><div class="v"><span data-draw="s-pc" data-source="c_summary" data-field="per_capita_man">—</span><small>万円</small></div><div class="s">人口 <span data-draw="s-pop" data-source="c_summary" data-field="population">—</span>人（<span data-draw="s-popdate" data-source="c_summary" data-field="pop_date">—</span>）</div></div>
-      <div class="km-card km-stat"><div class="k"><span data-cfg="municipality.residentTerm">市民</span>1人あたりの<span data-cfg="municipality.taxName">市税</span></div><div class="v"><span data-draw="s-tpc" data-source="c_summary" data-field="tax_per_capita_man">—</span><small>万円</small></div><div class="s"><span data-cfg="municipality.taxName">市税</span> <span data-draw="s-tax" data-source="c_summary" data-field="tax_oku">—</span>億円</div></div>
+      <div class="km-card km-stat"><div class="k"><span data-cfg="municipality.residentTerm">市民</span>1人あたりの<span data-cfg="municipality.taxName">市税</span></div><div class="v"><span data-draw="s-tpc" data-source="c_summary" data-field="tax_per_capita_man">—</span><small>万円</small></div><div class="s"><span data-cfg="municipality.taxName">市税</span> <span data-draw="s-tax" data-source="c_summary" data-field="tax_yen">—</span></div></div>
     </div>
 
     <div class="km-flowgrid">
@@ -693,13 +693,14 @@ dash.calc('c_summary', {
     const [y, m, d] = String(latestPop.date).split('-').map(Number);
     const diff = total - prev;
     return [{
-      total_oku: r1(total / 1e5), diff_oku: r1(Math.abs(diff) / 1e5), diff_signed: (diff >= 0 ? '+' : '−') + r1(Math.abs(diff) / 1e5),
+      total_oku: r1(total / 1e5), total_yen: km.yen(total), diff_oku: r1(Math.abs(diff) / 1e5), diff_yen: km.yen(Math.abs(diff)),
+      diff_signed: (diff >= 0 ? '+' : '−') + r1(Math.abs(diff) / 1e5), diff_signed_yen: km.signed(diff),
       pct: r1(Math.abs(diff) / (prev || 1) * 100), dir_text: diff > 0 ? '大きくなりました' : (diff < 0 ? '小さくなりました' : '変わりませんでした'),
-      ippan_oku: r1(ippan / 1e5), ippan_pct: r1(ippan / (total || 1) * 100),
-      per_capita_man: r1(total * 1000 / pop / 1e4), tax_per_capita_man: r1(tax * 1000 / pop / 1e4), tax_oku: r1(tax / 1e5),
+      ippan_oku: r1(ippan / 1e5), ippan_yen: km.yen(ippan), ippan_pct: r1(ippan / (total || 1) * 100),
+      per_capita_man: r1(total * 1000 / pop / 1e4), tax_per_capita_man: r1(tax * 1000 / pop / 1e4), tax_oku: r1(tax / 1e5), tax_yen: km.yen(tax),
       population: pop, pop_date: y + '年' + m + '月' + d + '日',
       top_up_kan: up.kan, top_up_oku: r1((up.amount - up.prev) / 1e5),
-      top_up_text: (up.amount - up.prev) > 0 ? `いちばん増えたのは ${up.kan}（${r1((up.amount - up.prev) / 1e5)}億円増）です。` : '',
+      top_up_text: (up.amount - up.prev) > 0 ? `いちばん増えたのは ${up.kan}（${km.yen(up.amount - up.prev)}増）です。` : '',
       project_count: projects.length,
     }];
   },
@@ -800,13 +801,22 @@ const one = (id, field, el) => {
   const v = d.data[0][field];
   el.textContent = typeof v === 'number' ? v.toLocaleString('ja-JP', {maximumFractionDigits: 1}) : String(v);
 };
-[['s-total', 'total_oku'], ['s-total2', 'total_oku'],['s-diff2', 'diff_signed'],['s-upwrap', 'top_up_text'], ['s-ippan', 'ippan_oku'], ['s-ippanpct', 'ippan_pct'], ['s-pc', 'per_capita_man'], ['s-pop', 'population'], ['s-popdate', 'pop_date'], ['s-tpc', 'tax_per_capita_man'], ['s-tax', 'tax_oku']]
+const drawYen = (field, el) => {
+  const d = dash.data('c_summary');
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+  const parts = String(d.data[0][field]).split(/(兆円|兆|億円|万円|千円)/);
+  el.replaceChildren(...parts.filter(Boolean).map((p) => (/^(兆円|兆|億円|万円|千円)$/.test(p) ? km.mk('small', null, p) : p)));
+};
+[['s-total', 'total_yen'], ['s-diff2', 'diff_signed_yen'], ['s-upwrap', 'top_up_text'], ['s-ippanpct', 'ippan_pct'], ['s-pc', 'per_capita_man'], ['s-pop', 'population'], ['s-popdate', 'pop_date'], ['s-tpc', 'tax_per_capita_man'], ['s-tax', 'tax_yen']]
   .forEach(([name, field]) => dash.draw(name, (el) => one('c_summary', field, el)));
+[['s-total2', 'total_yen'], ['s-ippan', 'ippan_yen']]
+  .forEach(([name, field]) => dash.draw(name, (el) => drawYen(field, el)));
 dash.draw('s-dir', (el) => {
   const s = dash.data('c_summary').data[0];
   if (!s.diff_oku) { el.textContent = 'とほぼ同じ額です'; return; }
   const b = (v) => km.mk('b', null, v.toLocaleString('ja-JP', {maximumFractionDigits: 1}));
-  el.replaceChildren('より ', b(s.diff_oku), '億円（', b(s.pct), '%）' + s.dir_text);
+  el.replaceChildren('より ', km.mk('b', null, s.diff_yen), '（', b(s.pct), '%）' + s.dir_text);
 });
 dash.draw('badge-label', (el) => { el.textContent = (CFG.site && CFG.site.badge ? CFG.site.badge + '・' : '') + '非公式'; });
 [0, 1, 2, 3].forEach((i) => dash.draw('sw' + i, (el) => { el.textContent = ''; el.style.background = dash.colors[i]; }));
