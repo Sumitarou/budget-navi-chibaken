@@ -369,6 +369,8 @@ def validate_schema(rk, rko, kk, ek, eko, pj, hojo):
                 v = r.get(k)
                 if not isinstance(v, (int, float)) or isinstance(v, bool):
                     errs.append(f'{fname} {i}行目: {k} が数値ではありません（{v!r}）')
+                elif k in ('amount', 'prev') and v < 0:
+                    errs.append(f'{fname} {i}行目: {k} が負の値です（{v!r}）。増減欄を取り違えていないか確認してください')
 
     check_rows('rev_kan.json', rk, ['kan', 'group'], ['amount', 'prev'])
     check_rows('rev_kou.json', rko, ['kan', 'kou'], ['amount'])
