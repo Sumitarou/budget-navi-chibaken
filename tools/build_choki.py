@@ -22,14 +22,9 @@ import build_compare as bc  # noqa: E402
 from embed import ROOT, embed, load_config  # noqa: E402
 
 # 年度: (都市の(概況, 地方債現在高等), 町村の(概況, 地方債現在高等) or None, 拡張子)
+# ファイル ID は tools/ref/soumu_files.json から読み込む
 FILES = {
-    'H25': (('000348614', '000348618'), None, 'xls'),
-    'H26': (('000402330', '000402334'), None, 'xls'),
-    'H27': (('000473891', '000473895'), None, 'xls'),
-    'H28': (('000539364', '000539368'), None, 'xls'),
-    'H29': (('000607403', '000607407'), None, 'xlsx'),
-    'H30': (('000676020', '000676024'), None, 'xlsx'),
-    'R1':  (('000738076', '000738080'), None, 'xlsx'),
+    **{y: (tuple(v['city']), tuple(v['town']) if v.get('town') else None, v['ext']) for y, v in bc.SOUMU_FILES['choki_legacy'].items()},
     **{y: ((v[1][0], v[1][4]), (v[2][0], v[2][4]), 'xlsx') for y, v in bc.KESSAN.items()},
 }
 

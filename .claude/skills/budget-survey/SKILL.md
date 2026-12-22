@@ -80,7 +80,7 @@ Web 検索や `curl` で対象自治体の公式サイトを調べ、以下を�
 1. **前半：初心者向けのやさしい要約**
    - 総合判定（Tier A / B / C）と一言まとめ
    - 作れる機能・見送る（後回しにする）機能のリスト
-   - `site.config.json` の推奨 `projectsMode`（`"all"` / `"excerpt"` / `"none"`）と `features` 設定（ON / OFF）
+   - `site.config.json` の推奨 `projectsMode`（Tier A でなければまず `"none"` から開始）と `features` 設定（`gikai` は外部検索ツールが無ければ原則 `false`）
    - 見つかった公開資料の URL 一覧
 2. **後半：詳細データ（`<details>` 折りたたみ）**
    - 自治体基本情報（団体コード、区分、税率・級地、類似団体区分）

@@ -355,7 +355,7 @@ python3 tools/build_choki.py
 ---
 
 > [!NOTE]
-> **新年度の決算データが公表されたときの更新方法**：総務省「市町村別決算状況調」に新しい年度（例：`R7`）が公開されたら、`tools/build_compare.py` の `KESSAN`・`RUIJI_LIST`・`AGE` 辞書に新年度のファイル ID を追加し、`site.config.json` の `compare.years` を更新してから `build_compare.py`・`build_choki.py`・`build_site.py`・`check.py`・`check.py --release` を順に実行します。
+> **新年度の決算データが公表されたときの更新方法**：総務省「市町村別決算状況調」に新しい年度（例：`R7`）が公開されたら、`tools/ref/soumu_files.json` の `kessan`・`ruiji_list`・`age` に新年度のファイル ID を追加し、`site.config.json` の `compare.years` を更新してから `build_compare.py`・`build_choki.py`・`build_site.py`・`check.py`・`check.py --release` を順に実行します。
 > - **ファイル ID の調べ方**：総務省の決算状況調・類似団体一覧・年齢階級別人口ページで、対象 Excel のリンク URL をコピーすると `https://www.soumu.go.jp/main_content/<9桁の数字>.xlsx` の形になっています。この 9 桁の数字がファイル ID です（配布元テンプレート側でも毎年度更新予定のため、セクション 6 の手順で `template/main` から取り込むこともできます）。
 
 ### 翌年度の予算に更新するとき
