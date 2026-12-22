@@ -1,0 +1,5 @@
+# CSV は Excel 向けに UTF-8 BOM + CRLF で書き出すため、Git の自動改行変換を無効化
+*.csv -text
+*.html text eol=lf
+*.json text eol=lf
+*.py text eol=lf

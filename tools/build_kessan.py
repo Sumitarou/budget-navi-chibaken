@@ -1,96 +1,97 @@
-# 事業一覧に「令和7年度の当初予算と決算」を足すスクリプト
-# 使い方:
-#   pdftotext -layout r7yosannsyo.pdf r7.txt        （令和7年度 一般会計当初予算書）
-#   pdftotext -bbox r7seikasetumei.pdf seika.html    （令和7年度 成果説明書。座標つき）
-#   python3 tools/build_kessan.py r7.txt seika.html
-# 出力: data/kessan_r7.csv、data/projects.csv / .json と index.html の埋め込みデータに
-#       r7_budget（R7当初・千円）、r7_kessan（R7決算・千円）、r7_page（成果説明書の頁）を追加
-import csv, html as html_lib, json, re, sys
+"""【参考スクリプト】事業一覧に「前年度の当初予算と決算」を足すスクリプト。
 
-r7_txt, seika_txt = sys.argv[1], sys.argv[2]
+自治体ごとに前年度予算書・成果説明書のレイアウトが異なるため、
+自自治体の PDF 形式に合わせて正規表現や座標を調整して使ってください。
+成果説明書が公開されていない場合は site.config.json の features.prevKessan を false にしてください。
 
-# 令和7年度当初予算書の「◎」事業
-b7 = {}
-lines = open(r7_txt, encoding='utf-8').read().split('\n')
-for i, l in enumerate(lines):
-    m = re.search(r'◎(\S+(?:\s\S+)?)\s+([\d,]+)\s*$', l)
-    if m:
-        n = m.group(1).replace(' ', '')
-        b7[n] = b7.get(n, 0) + int(m.group(2).replace(',', ''))
-        continue
-    m = re.search(r'◎(\S+)\s*$', l)
-    if m and i + 1 < len(lines):
-        m2 = re.search(r'(\S+)\s+([\d,]+)\s*$', lines[i + 1].strip())
-        if m2:
-            n = m.group(1) + m2.group(1)
-            b7[n] = b7.get(n, 0) + int(m2.group(2).replace(',', ''))
+使い方:
+    pdftotext -layout prev_budget.pdf prev_budget.txt
+    pdftotext -bbox prev_seika.pdf prev_seika.html
+    python3 tools/build_kessan.py prev_budget.txt prev_seika.html
+    python3 tools/build_site.py    # data/projects.csv と data/kessan_prev.csv もここで更新される
+"""
+import html as html_lib
+import json
+import pathlib
+import re
+import sys
 
-# 成果説明書の事務事業（一般会計だけ）。「年度別事業費」の行の数字を、
-# 見出し「令和7年度」の列に位置（x座標）で対応づける。
-# -layout のテキストは列の順番が入れ替わるページがあるため、座標で読む。
-k7 = {}
-src = open(seika_txt, encoding='utf-8').read()
-for pno, pg in enumerate(src.split('<page ')[1:], 1):
-    ws = [(float(a), float(b), float(c), float(d), html_lib.unescape(t)) for a, b, c, d, t in
-          re.findall(r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<', pg)]
-    heads = [w for w in ws if '会計・款・項・目' in w[4]]
-    for e in [w for w in ws if w[4] == '年度別事業費']:
-        y = e[1]
-        hd = max([w for w in heads if w[1] < y], key=lambda w: w[1], default=None)
-        if not hd:
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from embed import load_config  # noqa: E402
+
+
+def to_fullwidth_digits(s):
+    return s.translate(str.maketrans('0123456789', '０１２３４５６７８９'))
+
+
+def main():
+    if len(sys.argv) < 3:
+        raise SystemExit('使い方: python3 tools/build_kessan.py <前年度予算書txt> <前年度成果説明書bboxHTML>')
+    cfg = load_config()
+    prev_fy = cfg['municipality'].get('prevFiscalYear', '令和7年度')
+    prev_fy_fw = to_fullwidth_digits(prev_fy)
+    prev_txt, seika_txt = sys.argv[1], sys.argv[2]
+
+    # 前年度当初予算書の「◎」事業
+    b7 = {}
+    lines = open(prev_txt, encoding='utf-8').read().split('\n')
+    for i, l in enumerate(lines):
+        m = re.search(r'◎(\S+(?:\s\S+)?)\s+([\d,]+)\s*$', l)
+        if m:
+            n = m.group(1).replace(' ', '')
+            b7[n] = b7.get(n, 0) + int(m.group(2).replace(',', ''))
             continue
-        cand = [w for w in ws if 4 < hd[1] - w[1] < 20 and w[0] < 330]
-        if not cand:
-            continue
-        ny = max(w[1] for w in cand)
-        name = ''.join(w[4] for w in sorted([w for w in cand if abs(w[1] - ny) < 2], key=lambda w: w[0]))
-        acct = ''.join(w[4] for w in sorted([w for w in ws if 4 < w[1] - hd[1] < 20 and w[0] < 120], key=lambda w: w[0]))
-        if not acct.startswith('一般会計'):
-            continue
-        hdrs = [w for w in ws if w[4].startswith('令和７年度') and 0 < y - w[1] < 16]
-        nums = [w for w in ws if abs(w[1] - y) < 2 and re.match(r'^[\d,]+$', w[4])]
-        if not hdrs or not nums:
-            continue
-        n = min(nums, key=lambda w: abs(w[2] - hdrs[0][2]))
-        if abs(n[2] - hdrs[0][2]) > 30:
-            continue
-        if name in k7:
-            print('成果説明書で重複:', name, file=sys.stderr)
-        k7[name] = (int(n[4].replace(',', '')), pno)
+        m = re.search(r'◎(\S+)\s*$', l)
+        if m and i + 1 < len(lines):
+            m2 = re.search(r'(\S+)\s+([\d,]+)\s*$', lines[i + 1].strip())
+            if m2:
+                n = m.group(1) + m2.group(1)
+                b7[n] = b7.get(n, 0) + int(m2.group(2).replace(',', ''))
 
-proj = list(csv.DictReader(open('data/projects.csv', encoding='utf-8-sig')))
-out = []
-for p in proj:
-    n = p['name']
-    b, k = b7.get(n), k7.get(n)
-    p['r7_budget'] = b if b is not None else ''
-    p['r7_kessan'] = k[0] if k else ''
-    p['r7_page'] = k[1] if k else ''
-    out.append(dict(name=n, r8_budget=p['amount'], r7_budget=p['r7_budget'], r7_kessan=p['r7_kessan'], seika_page=p['r7_page']))
+    # 成果説明書の事務事業（一般会計のみ）
+    k7 = {}
+    src = open(seika_txt, encoding='utf-8').read()
+    for pno, pg in enumerate(src.split('<page ')[1:], 1):
+        ws = [(float(a), float(b), float(c), float(d), html_lib.unescape(t)) for a, b, c, d, t in
+              re.findall(r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<', pg)]
+        heads = [w for w in ws if '会計・款・項・目' in w[4]]
+        for e in [w for w in ws if w[4] == '年度別事業費']:
+            y = e[1]
+            hd = max([w for w in heads if w[1] < y], key=lambda w: w[1], default=None)
+            if not hd:
+                continue
+            cand = [w for w in ws if 4 < hd[1] - w[1] < 20 and w[0] < 330]
+            if not cand:
+                continue
+            ny = max(w[1] for w in cand)
+            name = ''.join(w[4] for w in sorted([w for w in cand if abs(w[1] - ny) < 2], key=lambda w: w[0]))
+            acct = ''.join(w[4] for w in sorted([w for w in ws if 4 < w[1] - hd[1] < 20 and w[0] < 120], key=lambda w: w[0]))
+            if not acct.startswith('一般会計'):
+                continue
+            hdrs = [w for w in ws if (w[4].startswith(prev_fy_fw) or w[4].startswith(prev_fy)) and 0 < y - w[1] < 16]
+            nums = [w for w in ws if abs(w[1] - y) < 2 and re.match(r'^[\d,]+$', w[4])]
+            if not hdrs or not nums:
+                continue
+            n = min(nums, key=lambda w: abs(w[2] - hdrs[0][2]))
+            if abs(n[2] - hdrs[0][2]) > 30:
+                continue
+            k7[name] = (int(n[4].replace(',', '')), pno)
 
-fields = list(proj[0].keys())
-with open('data/projects.csv', 'w', encoding='utf-8-sig', newline='') as f:
-    w = csv.DictWriter(f, fieldnames=fields); w.writeheader(); w.writerows(proj)
-with open('data/kessan_r7.csv', 'w', encoding='utf-8-sig', newline='') as f:
-    w = csv.DictWriter(f, fieldnames=list(out[0].keys())); w.writeheader(); w.writerows(out)
+    proj_json_path = ROOT / 'data' / 'projects.json'
+    proj = json.loads(proj_json_path.read_text(encoding='utf-8'))
+    for p in proj:
+        n = p['name']
+        b, k = b7.get(n), k7.get(n)
+        p['prev_budget'] = b if b is not None else None
+        p['prev_kessan'] = k[0] if k else None
+        p['prev_page'] = k[1] if k else None
 
-def jv(p):
-    d = dict(p)
-    for k in ('amount', 'page', 'r7_budget', 'r7_kessan', 'r7_page'):
-        d[k] = int(d[k]) if str(d[k]) != '' else None
-    return d
-pj = [jv(p) for p in proj]
-json.dump(pj, open('data/projects.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    proj_json_path.write_text(json.dumps(proj, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    hit = sum(1 for p in proj if p['prev_kessan'] is not None)
+    print(f'事業 {len(proj)} 件のうち、前年度決算 {hit} 件、前年度当初 {sum(1 for p in proj if p["prev_budget"] is not None)} 件を更新しました。')
+    print('続けて python3 tools/build_site.py && python3 tools/check.py を実行してください。')
 
-# index.html の埋め込みデータを差し替え
-html = open('index.html', encoding='utf-8').read()
-pre = '<script>dash._load('
-a = html.index(pre) + len(pre)
-b = html.index(');</script>', a)
-emb = json.loads(html[a:b])
-emb['projects'] = pj
-html = html[:a] + json.dumps(emb, ensure_ascii=False) + html[b:]
-open('index.html', 'w', encoding='utf-8').write(html)
 
-hit = sum(1 for p in proj if p['r7_kessan'] != '')
-print(f'事業 {len(proj)} 件のうち、R7決算が見つかった {hit} 件、R7当初が見つかった {sum(1 for p in proj if p["r7_budget"] != "")} 件')
+if __name__ == '__main__':
+    main()

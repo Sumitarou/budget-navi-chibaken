@@ -1,0 +1,89 @@
+name: 検算して GitHub Pages に公開
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 公開前検算（失敗すると公開しない）
+        id: check
+        run: |
+          if python3 -c "import json,sys; sys.exit(0 if json.load(open('site.config.json', encoding='utf-8')).get('isSample') else 1)"; then
+            echo '::notice::サンプルモード（isSample: true）のため公開をスキップします'
+            python3 tools/check.py
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            python3 tools/check.py --release
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 公開用ファイルをパッケージ（有効な機能のデータのみ）
+        if: ${{ steps.check.outputs.should_deploy == 'true' }}
+        run: |
+          mkdir -p _site/data
+          cp index.html og.png LICENSE NOTICE _site/
+          cp -r vendor _site/
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          cfg = json.loads(pathlib.Path('site.config.json').read_text(encoding='utf-8'))
+          feat = cfg.get('features', {})
+          pmode = cfg.get('projectsMode', 'all')
+          use_cmp = any(feat.get(k, True) for k in ('kinrin', 'ruiji', 'kikin'))
+          use_choki = feat.get('kikin', True) and feat.get('choki', True)
+          keep = [
+              'rev_kan.json', 'rev_kan.csv', 'rev_kou.json', 'rev_kou.csv',
+              'rev_kikin.json', 'rev_kikin.csv', 'exp_kan.json', 'exp_kan.csv',
+              'exp_kou.json', 'exp_kou.csv', 'population.json', 'population.csv',
+              'checks.json',
+          ]
+          if pmode != 'none':
+              keep += ['projects.json', 'projects.csv']
+              if feat.get('prevKessan', True):
+                  keep.append('kessan_prev.csv')
+              if feat.get('gikai', True):
+                  keep.append('gikai.json')
+          if feat.get('hojo', True):
+              keep.append('hojo.json')
+          if use_cmp:
+              keep += ['compare.json', 'compare.csv']
+          if use_choki:
+              keep.append('choki.json')
+          for f in keep:
+              src = pathlib.Path('data') / f
+              if src.is_file():
+                  shutil.copy2(src, pathlib.Path('_site/data') / f)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ steps.check.outputs.should_deploy == 'true' }}
+        with:
+          path: _site
+
+  deploy:
+    needs: verify
+    if: ${{ needs.verify.outputs.should_deploy == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages へデプロイ
+        id: deployment
+        uses: actions/deploy-pages@v4

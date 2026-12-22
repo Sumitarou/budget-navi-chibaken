@@ -1,11 +1,13 @@
-"""令和8年度一般会計当初予算書から、補助金・助成金・交付金の内訳を抜き出して data/hojo.json に書く。
+"""【参考スクリプト】当初予算書 PDF から補助金・助成金・交付金の内訳を抜き出して data/hojo.json に書く。
 
-    curl -L -o r8.pdf https://www.city.komoro.lg.jp/material/files/group/4/R8ippankaikei.pdf
-    pdftotext -bbox r8.pdf r8b.html
-    python3 tools/build_hojo.py r8b.html
+自治体ごとに予算書 PDF のレイアウト（説明欄の x 座標・事業記号・節番号）が異なるため、
+自自治体の PDF に合わせて座標（xMin >= 590 など）や正規表現を調整して使ってください。
 
-歳出の説明欄（ページ右端の列）で、事業（◎）ごとの節「18 負担金補助及び交付金」の行を読む。
-1行に金額がない内訳が1つだけのときは、節の額からほかの内訳を引いた額を入れる。
+使い方:
+    pdftotext -bbox budget.pdf budget_bbox.html
+    python3 tools/build_hojo.py budget_bbox.html
+
+抽出後、python3 tools/build_site.py で index.html へ反映します。
 """
 import html
 import json
@@ -13,7 +15,9 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from embed import ROOT, embed  # noqa: E402
+
 KAN = r'(議会費|総務費|民生費|衛生費|労働費|農林水産業費|商工費|土木費|消防費|教育費|災害復旧費|公債費|諸支出金|予備費)'
 HOJO = re.compile(r'補助|助成|奨励|給付金|交付金|支援金')
 
@@ -23,6 +27,8 @@ def clean(n):
 
 
 def main():
+    if len(sys.argv) < 2:
+        raise SystemExit('使い方: python3 tools/build_hojo.py <pdftotext -bbox 出力HTML>')
     pages = open(sys.argv[1], encoding='utf-8').read().split('<page ')[1:]
     items, block = [], None
     proj = setsu = cur = None
@@ -91,8 +97,6 @@ def main():
             i['name'] = i['proj'].replace('事業', '') + '（' + i['name'] + '）'
         out.append(i)
     (ROOT / 'data' / 'hojo.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
-    sys.path.insert(0, str(ROOT / 'tools'))
-    from embed import embed
     embed('hojo-data', 'KM_HOJO', out)
     print(len(out), '件', sum(i['amount'] for i in out), '千円', '金額不明で除外', sum(1 for i in items if HOJO.search(i['name']) and i['amount'] is None))
 

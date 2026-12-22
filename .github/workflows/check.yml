@@ -1,0 +1,33 @@
+name: 検算
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 検算スクリプトのテスト（サンプルデータのときだけ実行）
+        run: python3 tools/test_check.py
+      - name: データの検算
+        run: |
+          if python3 -c "import json,sys; sys.exit(0 if json.load(open('site.config.json', encoding='utf-8')).get('isSample') else 1)"; then
+            # 作り直しても差分が出ない＝コミット済みの CSV・index.html・検算結果が最新
+            python3 tools/build_site.py
+            python3 tools/check.py
+            git diff --exit-code --stat -- data index.html || {
+              echo '::error::生成物が古いままです。python3 tools/build_site.py と python3 tools/check.py を実行してコミットしてください'
+              exit 1
+            }
+          else
+            python3 tools/check.py --release
+          fi

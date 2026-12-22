@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  og.png（SNS でシェアしたときに出る画像、1280×670）を作るページ。
+  python3 -m http.server 8000 を起動し、http://localhost:8000/tools/og_maker.html を開いて使います。
+  site.config.json の自治体名・年度・配色をそのまま使います。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>og.png を作る</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif; margin: 24px; line-height: 1.8; }
+canvas { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; margin: 16px 0; }
+button { font: inherit; font-weight: 700; padding: 8px 20px; }
+</style>
+</head>
+<body>
+<h1>og.png を作る</h1>
+<p>下の画像を確認して保存し、リポジトリ直下の <code>og.png</code> に上書きしてください。文字と色は <code>site.config.json</code> の内容です。</p>
+<button type="button" id="save" disabled>og.png を保存する</button>
+<p id="msg" role="status"></p>
+<canvas id="c" width="1280" height="670" role="img" aria-label="作成した画像のプレビュー"></canvas>
+<script>
+(async function () {
+  const msg = document.getElementById('msg');
+  let cfg;
+  try {
+    const res = await fetch('../site.config.json', {cache: 'no-store'});
+    if (!res.ok) throw new Error(res.status);
+    cfg = await res.json();
+  } catch (e) {
+    msg.textContent = 'site.config.json を読めませんでした。ファイルを直接開かず、python3 -m http.server 8000 を起動して http://localhost:8000/tools/og_maker.html を開いてください。';
+    return;
+  }
+  const M = cfg.municipality, T = cfg.theme, S = cfg.site;
+  const canvas = document.getElementById('c'), g = canvas.getContext('2d');
+  const FONT = '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif';
+  const LEAD = 'どこから入って、何に使われるかを図で見る';
+  const NOTE = `${M.name}の公式サイトではありません（非公式）`;
+  // canvas は読み込み前のフォントを待たないので、使う文字ぶんを先に読む（つながらなければ端末のフォントで描く）
+  const chars = [S.name, M.name, M.fiscalYear, '一般会計 当初予算', LEAD, NOTE].join('');
+  await Promise.race([
+    Promise.all([500, 700].map((w) => document.fonts.load(`${w} 40px "Noto Sans JP"`, chars))).catch(() => {}),
+    new Promise((r) => setTimeout(r, 5000)),
+  ]);
+  // 幅に収まるまで文字を小さくして描く
+  const text = (s, y, size, color, weight) => {
+    do { g.font = `${weight} ${size}px ${FONT}`; size -= 2; } while (g.measureText(s).width > 1040 && size > 16);
+    g.fillStyle = color;
+    g.fillText(s, 120, y);
+  };
+  const bg = g.createLinearGradient(0, 0, 1280, 670);
+  bg.addColorStop(0, T.gradientStart); bg.addColorStop(1, T.gradientEnd);
+  g.fillStyle = bg; g.fillRect(0, 0, 1280, 670);
+  g.fillStyle = '#ffffff'; g.fillRect(60, 60, 1160, 550);
+  g.fillStyle = T.primary; g.fillRect(60, 60, 16, 550);
+  text(S.name, 180, 44, T.primaryAccent, 700);
+  text(`${M.name} ${M.fiscalYear}`, 300, 76, '#1f2937', 700);
+  text('一般会計 当初予算', 400, 76, '#1f2937', 700);
+  text(LEAD, 480, 36, '#4b5563', 500);
+  text(NOTE, 560, 30, '#4b5563', 500);
+  if (cfg.isSample) msg.textContent = 'いまは架空のサンプル設定です。自地域の設定に書き換えてから作ってください。';
+  const save = document.getElementById('save');
+  save.disabled = false;
+  save.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = 'og.png'; a.href = canvas.toDataURL('image/png'); a.click();
+  });
+})();
+</script>
+</body>
+</html>
