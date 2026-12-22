@@ -11,7 +11,7 @@
 > https://raw.githubusercontent.com/bakumon-mirai/local-budget-navi/main/docs/ai-setup-guide.md
 > ```
 >
-> 依頼はこの 1 回だけです。まず自治体の予算書・決算資料の公開状況を調べてどこまで作れるかを判定し、
+> 最初の準備の依頼はこの 1 回だけです。まず自治体の予算書・決算資料の公開状況を調べてどこまで作れるかを判定し、
 > あなたが「着手する」と決めたら、GitHub と手元の環境の用意、サンプル画面の確認まで進めます。
 
 ---

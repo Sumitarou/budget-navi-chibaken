@@ -463,11 +463,15 @@ def make_placeholder_og(path):
 
 
 def main():
+    force = '--force' in sys.argv[1:]
     cfg_path = ROOT / 'site.config.json'
-    if cfg_path.exists():
+    if cfg_path.exists() and not force:
         cfg = json.loads(cfg_path.read_text(encoding='utf-8'))
         if not cfg.get('isSample', False):
-            raise SystemExit('site.config.json の isSample が false です。実データを誤って上書きしないため中止しました。')
+            raise SystemExit(
+                'site.config.json の isSample が false です。実データを誤って上書きしないため中止しました。'
+                '（本当にサンプルで上書きする場合のみ --force を付けて実行してください）'
+            )
     build_budget_data()
     build_compare_and_choki()
     make_placeholder_og(ROOT / 'og.png')

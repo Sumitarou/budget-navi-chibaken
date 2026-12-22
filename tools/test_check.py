@@ -586,6 +586,33 @@ class CheckTest(unittest.TestCase):
         code_both, _ = self.run_tool('check.py', '--draft', '--release')
         self.assertNotEqual(code_both, 0)
 
+    def test_foreign_josho_not_embedded_and_csv_import_and_json_error(self):
+        """W1・W6・W7: 別自治体や _code なしサンプルの josho を埋め込まないこと、Shift_JIS CSV 変換、JSON 構文エラー案内を検証。"""
+        self.make_real()
+        # 別自治体の josho_tsumitate.json があっても checks.json には埋め込まない
+        shutil.copy(ROOT / 'tools/ref/josho_tsumitate.json', self.dir / 'tools/ref/josho_tsumitate.json')
+        self.run_tool('build_site.py')
+        self.run_tool('check.py')
+        checks_json = json.loads((self.dir / 'data/checks.json').read_text(encoding='utf-8'))
+        self.assertEqual(checks_json['josho'], {})
+        # _code が無く _isSample: true のサンプルファイルも実データ版では埋め込まない
+        (self.dir / 'tools/ref/josho_tsumitate.json').write_text(
+            json.dumps({'_isSample': True, 'R6': {'amount': 100000}}, ensure_ascii=False), encoding='utf-8'
+        )
+        self.run_tool('check.py')
+        checks_json = json.loads((self.dir / 'data/checks.json').read_text(encoding='utf-8'))
+        self.assertEqual(checks_json['josho'], {})
+        # build_data.py --from-csv で Shift_JIS（cp932）の CSV からも JSON を生成できる
+        csv_text = (self.dir / 'data/rev_kan.csv').read_text(encoding='utf-8-sig')
+        (self.dir / 'data/rev_kan.csv').write_bytes(csv_text.encode('cp932'))
+        code, out = self.run_tool('build_data.py', '--from-csv', 'rev_kan')
+        self.assertEqual(code, 0, out)
+        # build_site.py が JSON 構文エラーを日本語で行番号付き表示する
+        (self.dir / 'data/rev_kan.json').write_text('{bad json', encoding='utf-8')
+        code, out = self.run_tool('build_site.py')
+        self.assertNotEqual(code, 0)
+        self.assertIn('JSON 構文エラー', out)
+
 
 if __name__ == '__main__':
     unittest.main()

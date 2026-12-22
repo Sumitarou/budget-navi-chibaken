@@ -71,11 +71,11 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
 .km-badge { display: inline-flex; align-items: center; padding: 0 10px; font-size: 12px; font-weight: 500; line-height: 22px; color: var(--theme-text); background: var(--theme-highlight); border-radius: 20px; }
 .km-tabs { display: flex; gap: 6px; flex-wrap: nowrap; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .km-tabs::-webkit-scrollbar { display: none; }
-.km-tab { white-space: nowrap; flex: none; }
-@media (max-width: 40rem) { .km-top { position: static; } .km-top-inner { padding: 10px 12px; gap: 8px; } .km-brand { white-space: normal; flex-wrap: wrap; } .km-tabs { flex-wrap: wrap; margin: 0; width: 100%; overflow-x: visible; } }
-.km-tab { font: inherit; font-size: 14px; font-weight: 700; color: var(--theme-text); background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 4px 14px; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.km-tab { white-space: nowrap; flex: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--theme-text); background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 4px 14px; cursor: pointer; transition: background-color .2s, border-color .2s; }
 .km-tab:hover { background: var(--theme-surface); }
 .km-tab[aria-selected="true"] { background: var(--theme-gradient); border-color: #000; }
+@media (max-width: 56rem) { .km-top { padding: max(8px, env(safe-area-inset-top, 0px)) 0 8px; } .km-top-inner { padding: 8px 12px; gap: 6px; } .km-brand { white-space: normal; flex-wrap: wrap; } .km-tabs { flex-wrap: wrap; gap: 4px; margin: 0; width: 100%; overflow-x: visible; } .km-tab { font-size: 13px; padding: 3px 10px; } }
+@media (max-width: 40rem) { .km-top { position: static; } }
 
 .km-head { padding: 24px 4px 20px; }
 .km h1 { font-size: 28px; line-height: 1.4; font-weight: 700; letter-spacing: normal; margin: 0 0 4px; }
@@ -682,10 +682,10 @@ dash.calc('c_summary', {
     const diff = total - prev;
     return [{
       total_oku: r1(total / 1e5), diff_oku: r1(Math.abs(diff) / 1e5), diff_signed: (diff >= 0 ? '+' : '−') + r1(Math.abs(diff) / 1e5),
-      pct: r1(Math.abs(diff) / (prev || 1) * 100), dir_text: diff > 0 ? '大きくなりました' : '小さくなりました',
+      pct: r1(Math.abs(diff) / (prev || 1) * 100), dir_text: diff > 0 ? '大きくなりました' : (diff < 0 ? '小さくなりました' : '変わりませんでした'),
       ippan_oku: r1(ippan / 1e5), ippan_pct: r1(ippan / (total || 1) * 100),
       per_capita_man: r1(total * 1000 / pop / 1e4), tax_per_capita_man: r1(tax * 1000 / pop / 1e4), tax_oku: r1(tax / 1e5),
-      population: pop, pop_date: '令和' + (y === 2019 ? '元' : (y - 2018)) + '年' + m + '月' + d + '日',
+      population: pop, pop_date: y + '年' + m + '月' + d + '日',
       top_up_kan: up.kan, top_up_oku: r1((up.amount - up.prev) / 1e5),
       top_up_text: (up.amount - up.prev) > 0 ? `いちばん増えたのは ${up.kan}（${r1((up.amount - up.prev) / 1e5)}億円増）です。` : '',
       project_count: projects.length,
@@ -1653,7 +1653,9 @@ dash.draw('kikin', (el) => {
   ], -1, '基金の年度末残高テーブル'));
   el.append(c1);
 
-  const JOSHO = Object.fromEntries(Object.entries((window.KM_CHECKS || {}).josho || {}).filter(([y]) => /^R\d+$/.test(y)));
+  const rawJosho = (window.KM_CHECKS || {}).josho || {};
+  const joshoOk = (!rawJosho._code || String(rawJosho._code) === String(M.code || '')) && (CFG.isSample || !(rawJosho._isSample || rawJosho.isSample));
+  const JOSHO = joshoOk ? Object.fromEntries(Object.entries(rawJosho).filter(([y]) => /^R\d+$/.test(y))) : {};
   const c2 = km.mk('div', 'km-card');
   c2.append(km.mk('h2', null, '財政調整基金の出し入れ（決算）'));
   c2.append(km.mk('p', 'km-note', '「実質単年度収支」は、その年の収支（単年度収支）に、財政調整基金への積み立てと借金の繰り上げ返済を足し、財政調整基金の取り崩しを引いたものです。'));

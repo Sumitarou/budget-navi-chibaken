@@ -35,18 +35,40 @@ AGE = SOUMU_FILES['age']
 def fetch(fid):
     CACHE.mkdir(parents=True, exist_ok=True)
     p = CACHE / f'{fid}.xlsx'
-    if not p.exists():
-        req = urllib.request.Request(BASE + f'{fid}.xlsx', headers={'User-Agent': 'Mozilla/5.0'})
-        p.write_bytes(urllib.request.urlopen(req, timeout=60).read())
+    if p.exists():
+        if p.read_bytes()[:2] != b'PK':
+            raise SystemExit(f'キャッシュが壊れています: {p}\nこのファイルを削除して再実行してください。')
+        return p
+    url = BASE + f'{fid}.xlsx'
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        raw = urllib.request.urlopen(req, timeout=60).read()
+    except Exception as e:
+        raise SystemExit(f'総務省データの取得に失敗しました（{url}）: {e}')
+    if raw[:2] != b'PK':
+        raise SystemExit(f'総務省データ（{url}）が有効な Excel（xlsx）ではありません。URL やネットワーク環境を確認してください。')
+    p.write_bytes(raw)
     return p
+
+
+def open_wb(fid):
+    """キャッシュ済み Excel を開く。破損や途中切れなら日本語で案内して止める。"""
+    p = fetch(fid)
+    try:
+        return openpyxl.load_workbook(p, read_only=True, data_only=True)
+    except Exception as e:
+        raise SystemExit(f'Excel の読み込みに失敗しました（{p}）: {e}\nファイルを削除して再実行してください。')
 
 
 def load_table(fid):
     """決算状況調の1表を {団体コード: {見出し: 値}} にする。見出しは複数行を '/' でつなぐ。"""
     out = {}
-    for ws in openpyxl.load_workbook(fetch(fid), read_only=True, data_only=True):
+    wb = open_wb(fid)
+    for ws in wb:
         rows = list(ws.iter_rows(values_only=True))
-        h = next(i for i, r in enumerate(rows) if r and '団体名' in [str(c).strip() if c else '' for c in r])
+        h = next((i for i, r in enumerate(rows) if r and '団体名' in [str(c).strip() if c else '' for c in r]), None)
+        if h is None:
+            continue
         ncol = max(len(r) for r in rows)
         hdr = []
         for j in range(ncol):
@@ -56,7 +78,20 @@ def load_table(fid):
         for r in rows[h + 6:]:
             if r and len(r) > 14 and r[14] and re.fullmatch(r'\d{6}', str(r[14])):
                 out.setdefault(str(r[14]), {}).update({hdr[j]: r[j] for j in range(15, len(r)) if r[j] is not None})
+    if not out:
+        raise SystemExit(f'総務省の表（{fid}）からデータを読み込めませんでした。表の見出し形式が変わったか、ファイルが破損している可能性があります。')
     return out
+
+
+def valid_muni_code(code):
+    """JIS X 0402 の 6 桁団体コード（末尾チェックディジット）を検証する。"""
+    s = str(code or '')
+    if not re.fullmatch(r'\d{6}', s):
+        return False
+    tot = sum(int(s[i]) * w for i, w in enumerate((6, 5, 4, 3, 2)))
+    rem = tot % 11
+    cd = (1 - rem) if rem in (0, 1) else (11 - rem)
+    return int(s[5]) == cd
 
 
 def pick(d, pat):
@@ -133,7 +168,11 @@ def main():
     kinrin = cmp_cfg.get('kinrinCodes', {}) if feat.get('kinrin', True) else {}
     ruiji = cmp_cfg.get('ruijiCodes', {}) if feat.get('ruiji', True) else {}
     group_name = cmp_cfg.get('ruijiGroup', '') if (feat.get('ruiji', True) or feat.get('kikin', True)) else ''
-    pref_code = str(muni.get('prefCode', '') or '') if (feat.get('kinrin', True) and feat.get('kenCompare', True)) else ''
+    pref_code = (
+        str(muni.get('prefCode', '') or '')
+        if (feat.get('kinrin', True) and feat.get('kenCompare', True) and muni.get('category', 'city') in ('city', 'designated'))
+        else ''
+    )
     ken_expected = cmp_cfg.get('kenExpectedCount')
 
     req_years = cmp_cfg.get('years') or list(KESSAN)
@@ -152,7 +191,7 @@ def main():
     group, excluded, all_groups = [], set(), set()
     self_actual_group = None
     if group_name:
-        ws = openpyxl.load_workbook(fetch(ruiji_fid), read_only=True, data_only=True).active
+        ws = open_wb(ruiji_fid).active
         for r in ws.iter_rows(min_row=4, values_only=True):
             vals = [str(x).strip() for x in r if x is not None]
             row_grp = next((v for v in vals if re.match(r'^(都市|町村|中核市|施行時特例市|特例市|政令指定都市|特別区)', v)), None)
@@ -186,7 +225,7 @@ def main():
     if pref_code:
         city_digit = '2' if pref_code == '13' else '[12]'
         pat = re.compile(rf'^{re.escape(pref_code)}{city_digit}\d{{3}}$')
-        for ws in openpyxl.load_workbook(fetch(KESSAN[latest_y][1][0]), read_only=True, data_only=True):
+        for ws in open_wb(KESSAN[latest_y][1][0]):
             for r in ws.iter_rows(values_only=True):
                 if r and len(r) > 15 and r[14] and pat.fullmatch(str(r[14])) and r[15]:
                     ken_cities[str(r[14])] = str(r[15]).strip()
@@ -205,7 +244,22 @@ def main():
                 per[c] = indicators([tb.get(c, {}) for tb in tables])
         for c in targets:
             if c not in per:
-                raise SystemExit(f'{y}: 団体コード {c}（{targets[c]}）が決算状況調に見つかりません（都道府県は対象外です）')
+                hints = []
+                if not valid_muni_code(c):
+                    hints.append('6桁コードの末尾の検査数字（チェックディジット）が誤っています。')
+                elif re.fullmatch(r'\d{2}000\d', str(c)):
+                    hints.append('都道府県コードは総務省「市町村別決算状況調」の対象外です。')
+                key = re.sub(r'[\s　]+', '', str(targets[c])).rstrip('市区町村')
+                if key:
+                    cands = []
+                    for code_k, row in tables[0].items():
+                        nm = str(pick(row, r'団体名') or '').strip()
+                        if nm and key in re.sub(r'[\s　]+', '', nm):
+                            cands.append(f'{code_k}（{nm}）')
+                    if cands:
+                        hints.append('近い名前の候補: ' + '、'.join(cands[:5]))
+                hint_txt = ('\n' + '\n'.join(hints)) if hints else ''
+                raise SystemExit(f'{y}: 団体コード {c}（{targets[c]}）が決算状況調に見つかりません。{hint_txt}')
             if y == latest_y:
                 official = str(pick(tables[0][c], r'団体名') or '').strip()
                 if official and re.sub(r'[\s　]+', '', official) != re.sub(r'[\s　]+', '', str(targets[c])):
@@ -256,7 +310,7 @@ def main():
         raise SystemExit(f'積立金現在高と内訳の合計が合わない: {bad}')
 
     # 高齢化率（65歳以上の割合）
-    ws = openpyxl.load_workbook(fetch(age_fid), read_only=True, data_only=True).active
+    ws = open_wb(age_fid).active
     for r in ws.iter_rows(values_only=True):
         if r[3] == '計' and str(r[0]) in targets and r[4]:
             profile[str(r[0])]['aging'] = round(sum(r[18:26]) / r[4] * 100, 1)

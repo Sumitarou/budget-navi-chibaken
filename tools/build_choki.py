@@ -32,17 +32,35 @@ FILES = {
 def ensure(fid, ext):
     """xls はダウンロードして xlsx に変換し、build_compare.fetch と同じ場所に置く。"""
     p = bc.CACHE / f'{fid}.xlsx'
-    if ext == 'xlsx' or p.exists():
+    if ext == 'xlsx':
+        return True
+    if p.exists():
+        if p.read_bytes()[:2] != b'PK':
+            raise SystemExit(f'キャッシュが壊れています（{p}）。ファイルを削除して再実行してください。')
         return True
     if not shutil.which('soffice'):
         return False
     bc.CACHE.mkdir(parents=True, exist_ok=True)
     src = bc.CACHE / f'{fid}.xls'
-    if not src.exists():
-        req = urllib.request.Request(bc.BASE + f'{fid}.xls', headers={'User-Agent': 'Mozilla/5.0'})
-        src.write_bytes(urllib.request.urlopen(req, timeout=60).read())
-    subprocess.run(['soffice', '--headless', '--convert-to', 'xlsx', '--outdir', str(bc.CACHE), str(src)],
-                   check=True, capture_output=True)
+    if src.exists():
+        if src.read_bytes()[:4] != b'\xd0\xcf\x11\xe0':
+            raise SystemExit(f'キャッシュが壊れています（{src}）。ファイルを削除して再実行してください。')
+    else:
+        url = bc.BASE + f'{fid}.xls'
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        try:
+            data = urllib.request.urlopen(req, timeout=60).read()
+        except Exception as e:
+            raise SystemExit(f'総務省データの取得に失敗しました（{url}）: {e}')
+        if data[:4] != b'\xd0\xcf\x11\xe0':
+            raise SystemExit(f'総務省データの形式が想定と異なります（{url}）。URL 変更や一時エラーの可能性があります。')
+        src.write_bytes(data)
+    res = subprocess.run(
+        ['soffice', '--headless', '--convert-to', 'xlsx', '--outdir', str(bc.CACHE), str(src)],
+        capture_output=True, text=True,
+    )
+    if res.returncode != 0 or not p.exists() or p.read_bytes()[:2] != b'PK':
+        raise SystemExit(f'LibreOffice による .xls → .xlsx 変換に失敗しました（{src}）: {res.stderr.strip()}')
     return True
 
 

@@ -42,7 +42,13 @@ def load_json(name, required=True):
         if required:
             raise SystemExit(f'必須データが見つかりません: {p}')
         return None
-    return json.loads(p.read_text(encoding='utf-8'))
+    try:
+        return json.loads(p.read_text(encoding='utf-8'))
+    except json.JSONDecodeError as e:
+        raise SystemExit(
+            f'{p.relative_to(ROOT)} の JSON 構文エラー（{e.lineno}行目 {e.colno}列目付近）: {e.msg}\n'
+            'カンマの抜け・余分な末尾カンマ・引用符の閉じ忘れを確認してください。'
+        )
 
 
 def write_csv(name, rows):

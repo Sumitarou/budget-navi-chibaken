@@ -518,7 +518,10 @@ def main():
         for p in sorted(D.glob('*.json')):
             if p.name == 'checks.json':
                 continue
-            obj = json.loads(p.read_text(encoding='utf-8'))
+            try:
+                obj = json.loads(p.read_text(encoding='utf-8'))
+            except json.JSONDecodeError as e:
+                raise SystemExit(f'{p.name} の JSON 構文エラー（{e.lineno}行目 {e.colno}列目付近）: {e.msg}')
             if isinstance(obj, list):
                 sample_rows = [i for i, r in enumerate(obj, 1) if isinstance(r, dict) and r.get('isSample')]
                 if sample_rows:
@@ -940,104 +943,107 @@ def main():
 
     # --- 2. 決算の比較（総務省 市町村別決算状況調） ---
     if cmp_:
-        ys = cmp_['years']
-        g = f'決算の比較（総務省 市町村別決算状況調 {ys[0]}〜{ys[-1]}）'
-        tg = list(cmp_['names'])
-        n, ok_cnt = 0, 0
-        for c in tg:
-            for y in ys:
-                v = cmp_['series'].get(c, {}).get(y, {})
-                kt, kz, kg, kto = v.get('kikin_total'), v.get('kikin_zaicho'), v.get('kikin_gensai'), v.get('kikin_tokutei')
-                if kt is None:
-                    continue
-                n += 1
-                if None not in (kz, kg, kto) and kt == kz + kg + kto:
-                    ok_cnt += 1
-        add(g, '積立金（基金）の現在高＝財政調整基金＋減債基金＋その他特定目的基金', n > 0 and ok_cnt == n, n, f'{ok_cnt}/{n}（{len(tg)}団体×{len(ys)}年度）')
-
-        me_code = str(cmp_.get('self') or muni['code'])
-        if card and me_code in cmp_.get('series', {}):
-            card_code = str(card.get('_meta', {}).get('code') or '')
-            if card_code and card_code != mcode:
-                add(
-                    g,
-                    f'{mname}の値が、別の資料（総務省「市町村決算カード」）の値と一致',
-                    False,
-                    1,
-                    f'参照ファイル（tools/ref/kessan_card.json）が別自治体（code={card_code}）のものです。自地域の値に差し替えるか削除してください',
-                )
-            else:
-                pairs = [
-                    ('zaiseiryoku', '財政力指数'), ('keijo', '経常収支比率'), ('jisshitsu_kosai', '実質公債費比率'),
-                    ('ssk', '標準財政規模'), ('kikin_zaicho', '財調'), ('kikin_gensai', '減債'), ('kikin_tokutei', '特定目的'),
-                    ('chihosai', '地方債現在高'), ('tannendo', '単年度収支'), ('jisshitsu_tannendo', '実質単年度収支'),
-                ]
-                n, ok_cnt, bad = 0, 0, []
+        ys = cmp_.get('years') or []
+        if not ys:
+            add('決算の比較（総務省 市町村別決算状況調）', 'data/compare.json に比較対象年度（years）が含まれている', False, 1, 'years が空です。build_compare.py を再実行してください')
+        else:
+            g = f'決算の比較（総務省 市町村別決算状況調 {ys[0]}〜{ys[-1]}）'
+            tg = list(cmp_['names'])
+            n, ok_cnt = 0, 0
+            for c in tg:
                 for y in ys:
-                    if y not in card or y not in cmp_['series'][me_code]:
-                        continue
-                    if not isinstance(card[y], dict):
-                        bad.append(f'{y}（決算カードの形式不正）')
-                        n += 1
-                        continue
-                    for a, b in pairs:
-                        n += 1
-                        if b in card[y] and cmp_['series'][me_code][y].get(a) == card[y].get(b):
-                            ok_cnt += 1
-                        else:
-                            bad.append(f'{y} {b}')
-                add(
-                    g,
-                    f'{mname}の値が、別の資料（総務省「市町村決算カード」）の値と一致',
-                    n > 0 and ok_cnt == n,
-                    n,
-                    ('対象年度が一致しません（0件）' if n == 0 else f'{ok_cnt}/{n}（{len(pairs)}項目×{len(ys)}年度）')
-                    + ('。不一致：' + '、'.join(bad) if bad else ''),
-                )
-
-        if josho and me_code in cmp_.get('series', {}) and any(y in josho for y in ys[1:]):
-            josho_code = str(josho.get('_code') or '')
-            if josho_code and josho_code != mcode:
-                add(
-                    g,
-                    f'{mname}の財政調整基金の残高の増減＝積立金＋決算剰余金の積み立て−取り崩し',
-                    False,
-                    1,
-                    f'参照ファイル（tools/ref/josho_tsumitate.json）が別自治体（code={josho_code}）のものです。自地域の値に差し替えるか削除してください',
-                )
-            else:
-                n, ok_cnt, bad = 0, 0, []
-                for a, b in zip(ys, ys[1:]):
-                    if b not in josho:
-                        continue
-                    if a not in cmp_['series'][me_code] or b not in cmp_['series'][me_code]:
-                        bad.append(f'{b}（compare.json に該当年度なし）')
-                        n += 1
-                        continue
-                    va, vb = cmp_['series'][me_code][a], cmp_['series'][me_code][b]
-                    jb = josho[b]
-                    if not isinstance(jb, dict) or not isinstance(jb.get('amount'), (int, float)) or isinstance(jb.get('amount'), bool):
-                        bad.append(f'{b}（josho_tsumitate.json の amount が不正）')
-                        n += 1
-                        continue
-                    if None in (va.get('kikin_zaicho'), vb.get('kikin_zaicho'), vb.get('tsumitate'), vb.get('torikuzushi')):
-                        bad.append(f'{b}（欠損値）')
-                        n += 1
+                    v = cmp_['series'].get(c, {}).get(y, {})
+                    kt, kz, kg, kto = v.get('kikin_total'), v.get('kikin_zaicho'), v.get('kikin_gensai'), v.get('kikin_tokutei')
+                    if kt is None:
                         continue
                     n += 1
-                    diff = vb['kikin_zaicho'] - va['kikin_zaicho']
-                    calc = vb['tsumitate'] + jb['amount'] - vb['torikuzushi']
-                    if diff == calc:
+                    if None not in (kz, kg, kto) and kt == kz + kg + kto:
                         ok_cnt += 1
-                    else:
-                        bad.append(f'{b}（差{diff - calc:,}千円）')
-                add(
-                    g,
-                    f'{mname}の財政調整基金の残高の増減＝積立金＋決算剰余金の積み立て−取り崩し',
-                    n > 0 and ok_cnt == n,
-                    n,
-                    f'{ok_cnt}/{n}（{ys[1]}〜{ys[-1]}）' + ('。不一致：' + '、'.join(bad) if bad else ''),
-                )
+            add(g, '積立金（基金）の現在高＝財政調整基金＋減債基金＋その他特定目的基金', n > 0 and ok_cnt == n, n, f'{ok_cnt}/{n}（{len(tg)}団体×{len(ys)}年度）')
+
+            me_code = str(cmp_.get('self') or muni['code'])
+            if card and me_code in cmp_.get('series', {}):
+                card_code = str(card.get('_meta', {}).get('code') or '')
+                if card_code and card_code != mcode:
+                    add(
+                        g,
+                        f'{mname}の値が、別の資料（総務省「市町村決算カード」）の値と一致',
+                        False,
+                        1,
+                        f'参照ファイル（tools/ref/kessan_card.json）が別自治体（code={card_code}）のものです。自地域の値に差し替えるか削除してください',
+                    )
+                else:
+                    pairs = [
+                        ('zaiseiryoku', '財政力指数'), ('keijo', '経常収支比率'), ('jisshitsu_kosai', '実質公債費比率'),
+                        ('ssk', '標準財政規模'), ('kikin_zaicho', '財調'), ('kikin_gensai', '減債'), ('kikin_tokutei', '特定目的'),
+                        ('chihosai', '地方債現在高'), ('tannendo', '単年度収支'), ('jisshitsu_tannendo', '実質単年度収支'),
+                    ]
+                    n, ok_cnt, bad = 0, 0, []
+                    for y in ys:
+                        if y not in card or y not in cmp_['series'][me_code]:
+                            continue
+                        if not isinstance(card[y], dict):
+                            bad.append(f'{y}（決算カードの形式不正）')
+                            n += 1
+                            continue
+                        for a, b in pairs:
+                            n += 1
+                            if b in card[y] and cmp_['series'][me_code][y].get(a) == card[y].get(b):
+                                ok_cnt += 1
+                            else:
+                                bad.append(f'{y} {b}')
+                    add(
+                        g,
+                        f'{mname}の値が、別の資料（総務省「市町村決算カード」）の値と一致',
+                        n > 0 and ok_cnt == n,
+                        n,
+                        ('対象年度が一致しません（0件）' if n == 0 else f'{ok_cnt}/{n}（{len(pairs)}項目×{len(ys)}年度）')
+                        + ('。不一致：' + '、'.join(bad) if bad else ''),
+                    )
+
+            if josho and me_code in cmp_.get('series', {}) and any(y in josho for y in ys[1:]):
+                josho_code = str(josho.get('_code') or '')
+                if josho_code and josho_code != mcode:
+                    add(
+                        g,
+                        f'{mname}の財政調整基金の残高の増減＝積立金＋決算剰余金の積み立て−取り崩し',
+                        False,
+                        1,
+                        f'参照ファイル（tools/ref/josho_tsumitate.json）が別自治体（code={josho_code}）のものです。自地域の値に差し替えるか削除してください',
+                    )
+                else:
+                    n, ok_cnt, bad = 0, 0, []
+                    for a, b in zip(ys, ys[1:]):
+                        if b not in josho:
+                            continue
+                        if a not in cmp_['series'][me_code] or b not in cmp_['series'][me_code]:
+                            bad.append(f'{b}（compare.json に該当年度なし）')
+                            n += 1
+                            continue
+                        va, vb = cmp_['series'][me_code][a], cmp_['series'][me_code][b]
+                        jb = josho[b]
+                        if not isinstance(jb, dict) or not isinstance(jb.get('amount'), (int, float)) or isinstance(jb.get('amount'), bool):
+                            bad.append(f'{b}（josho_tsumitate.json の amount が不正）')
+                            n += 1
+                            continue
+                        if None in (va.get('kikin_zaicho'), vb.get('kikin_zaicho'), vb.get('tsumitate'), vb.get('torikuzushi')):
+                            bad.append(f'{b}（欠損値）')
+                            n += 1
+                            continue
+                        n += 1
+                        diff = vb['kikin_zaicho'] - va['kikin_zaicho']
+                        calc = vb['tsumitate'] + jb['amount'] - vb['torikuzushi']
+                        if diff == calc:
+                            ok_cnt += 1
+                        else:
+                            bad.append(f'{b}（差{diff - calc:,}千円）')
+                    add(
+                        g,
+                        f'{mname}の財政調整基金の残高の増減＝積立金＋決算剰余金の積み立て−取り崩し',
+                        n > 0 and ok_cnt == n,
+                        n,
+                        f'{ok_cnt}/{n}（{ys[1]}〜{ys[-1]}）' + ('。不一致：' + '、'.join(bad) if bad else ''),
+                    )
 
     info = {
         'prev_kessan': sum(1 for p in pj if p.get('prev_kessan') not in (None, '')),
@@ -1046,7 +1052,11 @@ def main():
     }
     # W4: 公開画面（「説明と出典」タブ）には予算・決算の数値検算だけを載せ、設定・同期チェックは CLI/CI のみで検証する
     public_checks = [c for c in checks if c['group'] != g0]
-    out = {'checks': public_checks, 'info': info, 'josho': josho}
+    # W1: 別自治体やサンプルの josho_tsumitate.json を誤って公開画面へ埋め込まない
+    j_code = str(josho.get('_code') or '') if isinstance(josho, dict) else ''
+    j_sample = bool(josho.get('_isSample') or josho.get('isSample')) if isinstance(josho, dict) else False
+    embed_josho = josho if (isinstance(josho, dict) and (not j_code or j_code == mcode) and (is_sample or not j_sample)) else {}
+    out = {'checks': public_checks, 'info': info, 'josho': embed_josho}
 
     # C4: --release / --draft は読み取り専用（data/checks.json や index.html を汚さない）
     if not args.release and not args.draft:
