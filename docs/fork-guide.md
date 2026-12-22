@@ -132,7 +132,7 @@
 
 | ブロック | 全項目と用途 |
 |---|---|
-| `compare` | `years`（決算年度配列）、`kinrinTitle` / `kinrinLead` / `kinrinDisclaimer`（`category: "designated"` のときは政令市向けの補足が自動で末尾に付きます） / `kinrinWho` / `kinrinCodes`（近隣 6 桁コード辞書）、`ruijiTitle` / `ruijiTabLabel`（町・区の場合は「似た町と比べる」「似た区と比べる」等） / `ruijiLead` / `ruijiWho` / `ruijiGroup`（総務省類型名・全角ハイフン注意。`features.kikin` のみ ON の場合も必須） / `ruijiGroupDesc`（類型の説明文・必ず自地域の類型に合わせて書き換える） / `ruijiCodes`（類似団体辞書） / `ruijiCriteria`（選定基準の箇条書き） / `ruijiNote`（補足文）、`kenTitle` / `kenNote` / `kenExpectedCount`（県内市数の検算値・任意）、`hikakuDocUrl`（自分の fork の `docs/hikaku.md` URL）。※ `kinrinLead` / `kinrinWho` / `ruijiLead` / `ruijiWho` に団体数を書く場合は `kinrinCodes` / `ruijiCodes` の件数と揃えてください（不一致は `check.py` が NG にします。`kinrinWho` / `ruijiWho` は空文字にすると件数から自動表示されます） |
+| `compare` | `years`（決算年度配列）、`kinrinTitle` / `kinrinLead` / `kinrinDisclaimer`（`category: "designated"` / `"ward"` のときは政令市・特別区向けの補足が自動で末尾に付きます） / `kinrinWho` / `kinrinCodes`（近隣 6 桁コード辞書）、`ruijiTitle` / `ruijiTabLabel`（町・区の場合は「似た町と比べる」「似た区と比べる」等） / `ruijiLead` / `ruijiWho` / `ruijiGroup`（総務省類型名・全角ハイフン注意。`features.kikin` のみ ON の場合も必須） / `ruijiGroupDesc`（類型の説明文・必ず自地域の類型に合わせて書き換える） / `ruijiCodes`（類似団体辞書） / `ruijiCriteria`（選定基準の箇条書き） / `ruijiNote`（補足文）、`kenTitle` / `kenNote` / `kenExpectedCount`（県内市数の検算値・任意）、`hikakuDocUrl`（自分の fork の `docs/hikaku.md` URL）。※ `kinrinLead` / `kinrinWho` / `ruijiLead` / `ruijiWho` に団体数を書く場合は `kinrinCodes` / `ruijiCodes` の件数と揃えてください（不一致は `check.py` が NG にします。`kinrinWho` / `ruijiWho` は空文字にすると件数から自動表示されます） |
 | `kikin` | `reserveProjectName`（歳出側の財政調整基金積立の事業名。無ければ空文字）、`joshoNote`（決算剰余金積立の補足文） |
 | `hojo` | `methodNote`（補助金タブに表示する抽出方法の説明文。`features.hojo: true` の実データ版では必須） |
 | `gikai` | `label`（会議録システム名）、`url`（会議録トップ URL）、`sinceYear` / `sinceLabel`（検索開始年）、`minuteUrlTemplate`（発言リンク URL テンプレート。`{cid}` `{sid}` `{mid}` を埋め込める）、`methodNote`（議会言及の集計方法の説明文。`features.gikai: true` の実データ版では必須） |
@@ -405,7 +405,7 @@ SNS でシェアしたときに出る画像です。`--release` はサンプル�
 
 ## 5. コミット・push して GitHub Pages で公開する
 
-検算とローカル表示の確認が終わったら、変更を自分の fork へ push します。
+検算（`python3 tools/check.py --release`）とローカル表示の確認が終わったら、変更を自分の fork へ push します（作業途中のバックアップ push は別ブランチで行い、`main` へは `--release` 通過後に反映すると CI エラーを避けられます）。
 
 ```bash
 git status

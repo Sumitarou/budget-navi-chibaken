@@ -25,6 +25,7 @@ def num(s):
 
 
 def main():
+    print('警告: extract_projects.py は小諸市の予算書 PDF 形式（◎記号・列座標）を前提とした参考スクリプトです。別自治体で使う場合は必ず出力を予算書と照合してください。', file=sys.stderr)
     if len(sys.argv) < 4:
         raise SystemExit('使い方: python3 tools/extract_projects.py <budget.pdf> <start_page> <end_page>')
     pdf_path, start_p, end_p = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])

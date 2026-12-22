@@ -26,6 +26,7 @@ def to_fullwidth_digits(s):
 
 
 def main():
+    print('警告: build_kessan.py は小諸市の前年度予算書・成果説明書 PDF 形式（◎記号・列座標）を前提とした参考スクリプトです。別自治体で使う場合は必ず出力を予算書と照合してください。', file=sys.stderr)
     if len(sys.argv) < 3:
         raise SystemExit('使い方: python3 tools/build_kessan.py <前年度予算書txt> <前年度成果説明書bboxHTML>')
     cfg = load_config()

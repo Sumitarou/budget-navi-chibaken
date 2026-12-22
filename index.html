@@ -521,13 +521,18 @@ if (PMODE === 'none') {
 document.querySelectorAll('[data-feature]').forEach((el) => {
   if (F[el.dataset.feature] === false) el.hidden = true;
 });
-if (!CMP_CFG.kinrinDisclaimer && M.category !== 'designated') {
+if (!CMP_CFG.kinrinDisclaimer && M.category !== 'designated' && M.category !== 'ward') {
   const kd = document.getElementById('kinrin-disc');
   if (kd) kd.hidden = true;
 } else if (M.category === 'designated') {
   const kdSpan = document.querySelector('#kinrin-disc [data-cfg="compare.kinrinDisclaimer"]');
   if (kdSpan && !kdSpan.textContent.includes('政令指定都市')) {
     kdSpan.textContent = (kdSpan.textContent ? kdSpan.textContent + ' ' : '') + '政令指定都市は都道府県業務の一部や県費負担教職員の給与を市が担っているため、一般市・町村と比べて1人あたりの歳出・教育費・職員数が大きく出る傾向があります。';
+  }
+} else if (M.category === 'ward') {
+  const kdSpan = document.querySelector('#kinrin-disc [data-cfg="compare.kinrinDisclaimer"]');
+  if (kdSpan && !kdSpan.textContent.includes('特別区')) {
+    kdSpan.textContent = (kdSpan.textContent ? kdSpan.textContent + ' ' : '') + '特別区（東京23区）は消防・上下水道・固定資産税などを東京都が担っているため、一般市と比べて1人あたりの歳出・地方税・職員数が大きく異なります。';
   }
 }
 

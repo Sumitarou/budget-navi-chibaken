@@ -27,6 +27,7 @@ def clean(n):
 
 
 def main():
+    print('警告: build_hojo.py は小諸市の予算書 PDF 形式（◎記号・座標 xMin>=590 等）を前提とした参考スクリプトです。別自治体で使う場合は必ず出力を予算書と照合してください。', file=sys.stderr)
     if len(sys.argv) < 2:
         raise SystemExit('使い方: python3 tools/build_hojo.py <pdftotext -bbox 出力HTML>')
     pages = open(sys.argv[1], encoding='utf-8').read().split('<page ')[1:]

@@ -39,7 +39,9 @@ OPTIONAL_EMPTY_FIELDS = {'prev_budget', 'prev_kessan', 'prev_page', 'page', 'ipp
 
 
 def parse_int(val, fname, row_no, col):
-    s = str(val).strip().replace(',', '').replace('，', '')
+    s = str(val).strip().replace(',', '').replace('，', '').replace('−', '-').replace('ー', '-')
+    if s.startswith(('△', '▲')):
+        s = '-' + s[1:].strip()
     if s == '':
         return None
     try:

@@ -43,7 +43,7 @@ https://raw.githubusercontent.com/bakumon-mirai/local-budget-navi/main/docs/ai-s
 | Python 3（3.10 以上推奨） | `python3 --version`（Ubuntu / WSL2 は `sudo apt install python3-venv` も必要。Windows で `python3` が無い場合は `python` に読み替え） |
 | GitHub CLI（`gh`） | https://cli.github.com/ （入れたら `gh auth login`） |
 | poppler（`pdfinfo` / `pdftotext`） | 予算書 PDF の読み取り用。Mac は `brew install poppler`、Linux / WSL2 は `sudo apt install poppler-utils` |
-| Python パッケージ（データ作成時） | `python3 -m venv .venv && source .venv/bin/activate && pip install openpyxl pdfplumber` |
+| Python パッケージ（データ作成時） | `python3 -m venv .venv && source .venv/bin/activate && pip install openpyxl pdfplumber`（Windows Git Bash は `source .venv/Scripts/activate`） |
 
 #### 0. 事前に公開資料と重複を確認する
 
@@ -123,7 +123,7 @@ python3 -m http.server 8000
 
 ## ライセンス・クレジット
 
-- 本テンプレートは [thunder-19900512/komoro-budget](https://github.com/thunder-19900512/komoro-budget)（Copyright (c) 2026 Yuji Yamada・MIT License）を fork して汎用化したものです（「まるっと予算ナビ」の名称利用については原著作者の了承を得ており、特別な名称規則はありません。fork 先では「まるっと予算ナビ＠○○市」としても、「○○市 予算ビュー」など独自のサイト名にしても自由に公開できます）。
+- 本テンプレートは [thunder-19900512/komoro-budget](https://github.com/thunder-19900512/komoro-budget)（Copyright (c) 2026 Yuji Yamada・MIT License）を fork して汎用化したものです（名称について特別な利用規則はなく、各地域版は有志がそれぞれの責任・名称で公開する形です。fork 先では「まるっと予算ナビ＠○○市」としても、「○○市 予算ビュー」など独自のサイト名にしても自由に公開できます。なお、本テンプレートおよび各地域版は原著作者や特定政党の公認プロジェクトではありません）。
 - 本家の MIT License 対象範囲（`index.html`・`tools/`）および本テンプレートで新規追加したファイル（`site.config.json`・`docs/`・`.claude/`・`.github/`・追加ツール・架空サンプルデータ）の詳細は [NOTICE](NOTICE) と [LICENSE](LICENSE) を参照してください（GitHub のライセンス自動判定を正常に動作させるため、本家 `LICENSE` 末尾の適用範囲の注記は原文のまま [NOTICE](NOTICE) へ移しています）。
 - `vendor/d3.min.js`：ISC License（Copyright 2010-2023 Mike Bostock、[vendor/d3-LICENSE](vendor/d3-LICENSE)）
 - **Git 履歴上のデータに関する注意**：本テンプレートは原著作者への帰属と変更履歴の追跡性を保つため、GitHub の fork 関係を維持しています。そのため fork 元のコミット履歴に含まれる小諸市の公開資料由来データ（旧 `data/`・旧 `og.png`）は MIT License の対象外です。また、自地域版を公開する際は、各自治体および総務省の公開資料の利用条件を確認し、出典を明記してください。
