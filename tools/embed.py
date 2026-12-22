@@ -35,6 +35,15 @@ def load_config():
     return cfg
 
 
+def valid_muni_code(code):
+    """JIS X 0402 の 6 桁団体コード（末尾チェックディジット）を検証する。"""
+    s = str(code or '')
+    if not re.fullmatch(r'\d{6}', s):
+        return False
+    tot = sum(int(s[i]) * w for i, w in enumerate((6, 5, 4, 3, 2)))
+    return int(s[5]) == (11 - tot % 11) % 10
+
+
 def safe_json(obj):
     """<script> 内に安全に埋め込める JSON 文字列を返す（</script>・<!-- 対策）。"""
     return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--')

@@ -197,7 +197,7 @@ done | grep 'thunder-19900512/komoro-budget$'
 - 何も表示されなければ **7-2** へ。
 - すでに fork がある場合は、同じ系統の fork は 1 アカウントに 1 つしか作れず `--fork-name` で既存の fork 名を変えてしまうおそれがあるため、利用者にその旨を伝えて次のどちらかを選んでもらいます：
   1. **別の GitHub Organization（無料作成可）に fork する**：`gh repo fork bakumon-mirai/local-budget-navi --org <Org名> --fork-name budget-navi-<地域> --default-branch-only --clone=false`（この場合は以降の Step 7-2・Step 8 の `<アカウント>` を `<Org名>` に読み替えます）
-  2. **fork せず自分のアカウントに新しいリポジトリを作って push する**（`LICENSE`・`NOTICE`・画面の帰属表記で原著作者への帰属を維持。この手順を選んだ場合は **7-2 を飛ばして Step 8 へ**進み、Step 8 の `git remote add template` も不要です）：
+  2. **fork せず自分のアカウントに新しいリポジトリを作って push する**（GitHub 上の fork ネットワークのつながりは切れるため、`LICENSE`・`NOTICE`・画面の帰属表記を削除せずに残して原著作者への帰属を維持します。この手順を選んだ場合は **7-2 を飛ばして Step 8 へ**進み、Step 8 の `git remote add template` も不要です）：
      ```bash
      git clone https://github.com/bakumon-mirai/local-budget-navi.git budget-navi-<地域>
      cd budget-navi-<地域>
@@ -259,7 +259,7 @@ python3 -m http.server 8000
 
 利用者に次を伝えて、この指示書の作業を終えます。
 
-1. ここまでの要約（調査の判定、調査レポートの保存場所、fork の URL、clone した場所。自地域の設定とデータはまだ入れていないこと）
+1. ここまでの要約（調査の判定、調査レポートが `work/<調査レポート名>` に配置済みであること、fork の URL、clone した場所。自地域の設定とデータはまだ入れていないこと）
 2. **次回以降の始め方（フォルダの開き方＋そのまま貼れる依頼文）**
    - エディタで **`budget-navi-<地域>` フォルダを開く**（`AGENTS.md` が自動で読み込まれる）
    - 次の依頼文をそのまま貼って続ける（`<自治体名>` `<調査レポート名>` は実際の値に置き換える）：

@@ -132,13 +132,13 @@
 
 | ブロック | 全項目と用途 |
 |---|---|
-| `compare` | `years`（決算年度配列）、`kinrinTitle` / `kinrinLead` / `kinrinDisclaimer` / `kinrinWho` / `kinrinCodes`（近隣 6 桁コード辞書）、`ruijiTitle` / `ruijiTabLabel`（町・区の場合は「似た町と比べる」「似た区と比べる」等） / `ruijiLead` / `ruijiWho` / `ruijiGroup`（総務省類型名・全角ハイフン注意。`features.kikin` のみ ON の場合も必須） / `ruijiGroupDesc`（類型の説明文・必ず自地域の類型に合わせて書き換える） / `ruijiCodes`（類似団体辞書） / `ruijiCriteria`（選定基準の箇条書き） / `ruijiNote`（補足文）、`kenTitle` / `kenNote` / `kenExpectedCount`（県内市数の検算値・任意）、`hikakuDocUrl`（自分の fork の `docs/hikaku.md` URL）。※ `kinrinLead` / `kinrinWho` / `ruijiLead` / `ruijiWho` に団体数を書く場合は `kinrinCodes` / `ruijiCodes` の件数と揃えてください（不一致は `check.py` が NG にします。`kinrinWho` / `ruijiWho` は空文字にすると件数から自動表示されます） |
+| `compare` | `years`（決算年度配列）、`kinrinTitle` / `kinrinLead` / `kinrinDisclaimer`（`category: "designated"` のときは政令市向けの補足が自動で末尾に付きます） / `kinrinWho` / `kinrinCodes`（近隣 6 桁コード辞書）、`ruijiTitle` / `ruijiTabLabel`（町・区の場合は「似た町と比べる」「似た区と比べる」等） / `ruijiLead` / `ruijiWho` / `ruijiGroup`（総務省類型名・全角ハイフン注意。`features.kikin` のみ ON の場合も必須） / `ruijiGroupDesc`（類型の説明文・必ず自地域の類型に合わせて書き換える） / `ruijiCodes`（類似団体辞書） / `ruijiCriteria`（選定基準の箇条書き） / `ruijiNote`（補足文）、`kenTitle` / `kenNote` / `kenExpectedCount`（県内市数の検算値・任意）、`hikakuDocUrl`（自分の fork の `docs/hikaku.md` URL）。※ `kinrinLead` / `kinrinWho` / `ruijiLead` / `ruijiWho` に団体数を書く場合は `kinrinCodes` / `ruijiCodes` の件数と揃えてください（不一致は `check.py` が NG にします。`kinrinWho` / `ruijiWho` は空文字にすると件数から自動表示されます） |
 | `kikin` | `reserveProjectName`（歳出側の財政調整基金積立の事業名。無ければ空文字）、`joshoNote`（決算剰余金積立の補足文） |
 | `hojo` | `methodNote`（補助金タブに表示する抽出方法の説明文。`features.hojo: true` の実データ版では必須） |
 | `gikai` | `label`（会議録システム名）、`url`（会議録トップ URL）、`sinceYear` / `sinceLabel`（検索開始年）、`minuteUrlTemplate`（発言リンク URL テンプレート。`{cid}` `{sid}` `{mid}` を埋め込める）、`methodNote`（議会言及の集計方法の説明文。`features.gikai: true` の実データ版では必須） |
 | `projectsLead` | 事業一覧タブ冒頭の説明文を独自に上書きしたい場合に指定（省略時は中立な既定文を表示） |
 | `tax`（補足） | `taxName`（市民税／町民税／特別区民税）、`prefTaxName`（県民税／都民税／道民税／府民税）、`incomeYearLabel`（前年名、例：`令和7年`）、`sourceNote`（説明と出典タブに出る税率・級地の注記） |
-| `sources` | `[{label, url, note}]` の配列。「説明と出典」タブに表示される出典一覧 |
+| `sources` | `[{label, url, note, role?, feature?}]` の配列。「説明と出典」タブに表示される出典一覧。**予算書の出典には `"role": "budget"` を必ず付け、`url` に公式ページの `https://` URL を設定**してください（`--release` で必須）。`"feature": "kikin"` や `"feature": ["kinrin", "ruiji"]` を付けると、対応する機能がすべて OFF のときに自動で非表示になります |
 | `kanDescriptions` | `{ "市民費": "市民生活・コミュニティ支援など。", "住宅都市費": "都市計画・市営住宅・公園整備など。", "道路下水道費": "道路・橋梁・下水道の整備・維持など。" }` のように、政令市など自治体独自の款名に対する説明文を追加・上書き可能（サンキー図右パネルに反映） |
 | `kanShortDescriptions` | `{ "市民費": "市民生活・コミュニティ", ... }` のように、「わたしの税金」「図の読み方」で使う短い款説明を追加・上書き可能（省略時は既定の短い説明または `kanDescriptions` を使用） |
 | `projectNotes` | `{ "事業名": [{ "b": "見出し：" }, "本文", { "t": "リンク文字", "u": "URL" }] }` 形式で、事業一覧の折りたたみ注記を追加可能 |

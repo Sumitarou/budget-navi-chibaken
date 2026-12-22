@@ -23,7 +23,7 @@ import urllib.parse
 from collections import defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from embed import ROOT, embed, load_config, safe_json  # noqa: E402
+from embed import ROOT, embed, load_config, safe_json, valid_muni_code  # noqa: E402
 
 D = ROOT / 'data'
 TEMPLATE_REPO = 'bakumon-mirai/local-budget-navi'
@@ -142,9 +142,7 @@ def code_errors(code):
         return []
     if code[2:5] == '000':
         return [f'団体コード {code} は都道府県コード（対象外）です。市区町村の 6 桁コードを指定してください']
-    s = sum(int(d) * w for d, w in zip(code[:5], (6, 5, 4, 3, 2)))
-    digit = (11 - s % 11) % 10
-    return [] if int(code[5]) == digit else [f'団体コード {code} の検査数字（6 桁目）が正しくありません']
+    return [] if valid_muni_code(code) else [f'団体コード {code} の検査数字（6 桁目）が正しくありません']
 
 
 def wording_errors(cfg):

@@ -20,7 +20,7 @@ import urllib.request
 import openpyxl
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from embed import ROOT, embed, load_config  # noqa: E402
+from embed import ROOT, embed, load_config, valid_muni_code  # noqa: E402
 
 CACHE = ROOT / 'tools' / '.cache'
 BASE = 'https://www.soumu.go.jp/main_content/'
@@ -81,17 +81,6 @@ def load_table(fid):
     if not out:
         raise SystemExit(f'総務省の表（{fid}）からデータを読み込めませんでした。表の見出し形式が変わったか、ファイルが破損している可能性があります。')
     return out
-
-
-def valid_muni_code(code):
-    """JIS X 0402 の 6 桁団体コード（末尾チェックディジット）を検証する。"""
-    s = str(code or '')
-    if not re.fullmatch(r'\d{6}', s):
-        return False
-    tot = sum(int(s[i]) * w for i, w in enumerate((6, 5, 4, 3, 2)))
-    rem = tot % 11
-    cd = (1 - rem) if rem in (0, 1) else (11 - rem)
-    return int(s[5]) == cd
 
 
 def pick(d, pat):
@@ -215,6 +204,14 @@ def main():
             raise SystemExit(
                 f'自自治体（{self_name} / {self_code}）は類似団体区分 "{group_name}" に含まれていません{hint}。'
                 'site.config.json の compare.ruijiGroup を正しい類型名に修正してください。'
+            )
+        outside = [f'{c}（{nm}）' for c, nm in ruiji.items() if c not in group]
+        if outside:
+            print(
+                f'警告: compare.ruijiCodes のうち類似団体区分 "{group_name}" 外の自治体があります: '
+                + '、'.join(outside)
+                + '。あえて区分外を比較先に含める場合は、その理由を site.config.json の compare.ruijiNote に記載してください。',
+                file=sys.stderr,
             )
     selected = [c for c in group if c not in excluded]
 
