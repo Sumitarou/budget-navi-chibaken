@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: 検算スクリプトのテスト（サンプルデータのときだけ実行）
-        run: python3 tools/test_check.py
+        run: python3 -I tools/test_check.py
       - name: データの検算
         run: |
           if python3 -c "import json,sys; sys.exit(0 if json.load(open('site.config.json', encoding='utf-8')).get('isSample') else 1)"; then
@@ -31,3 +31,67 @@ jobs:
           else
             python3 tools/check.py --release
           fi
+      - name: 画面スモークテスト（全タブで JS エラー・描画失敗がないか）
+        run: |
+          pip install --quiet playwright
+          python3 - <<'PY'
+          import functools, http.server, re, shutil, socketserver, sys, threading
+          from playwright.sync_api import sync_playwright
+
+          chrome = shutil.which('google-chrome') or shutil.which('chromium-browser') or shutil.which('chromium')
+          if not chrome:
+              raise SystemExit('Chrome/Chromium binary not found on runner')
+
+          class QuietHandler(http.server.SimpleHTTPRequestHandler):
+              def log_message(self, format, *args):
+                  pass
+
+          httpd = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory='.'))
+          port = httpd.server_address[1]
+          threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+          page_errors, console_errors, text_errors = [], [], []
+          try:
+              with sync_playwright() as p:
+                  browser = p.chromium.launch(executable_path=chrome, args=['--no-sandbox'])
+                  page = browser.new_page(viewport={'width': 1280, 'height': 900})
+                  page.on('pageerror', lambda e: page_errors.append(str(e)))
+                  page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' and 'fonts.googleapis.com' not in m.text and 'fonts.gstatic.com' not in m.text else None)
+                  page.goto(f'http://127.0.0.1:{port}/', wait_until='domcontentloaded')
+                  page.wait_for_timeout(400)
+
+                  def check_tab(label):
+                      txt = page.inner_text('body')
+                      if '表示できませんでした' in txt:
+                          text_errors.append(f'{label}: 「表示できませんでした」を検出')
+                      m = re.search(r'\b(NaN|undefined)\b', txt)
+                      if m:
+                          text_errors.append(f'{label}: {m.group(1)} を検出')
+
+                  check_tab('initial')
+                  # まず予算モード内のサブタブ（お金の流れ・前年度との違い・事業一覧・補助金）を確認
+                  for btn in page.locator('button.km-subtab[data-tab]:visible').all():
+                      tab = btn.get_attribute('data-tab')
+                      btn.click()
+                      page.wait_for_timeout(150)
+                      check_tab(f'subtab:{tab}')
+                  # 続いてメインタブ（わたしの税金・近隣・似た自治体・基金と財政・説明と出典）を確認
+                  for btn in page.locator('button.km-tab[data-tab]:visible').all():
+                      tab = btn.get_attribute('data-tab')
+                      btn.click()
+                      page.wait_for_timeout(150)
+                      check_tab(f'tab:{tab}')
+                  browser.close()
+          finally:
+              httpd.shutdown()
+
+          if page_errors or console_errors or text_errors:
+              for e in page_errors:
+                  print('::error::pageerror:', e, file=sys.stderr)
+              for e in console_errors:
+                  print('::error::console.error:', e, file=sys.stderr)
+              for e in text_errors:
+                  print('::error::render:', e, file=sys.stderr)
+              raise SystemExit(1)
+          print('Smoke test OK: 0 pageerrors, 0 console errors, 0 render errors across all visible tabs')
+          PY
