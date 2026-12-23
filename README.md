@@ -6,6 +6,17 @@
 
 このリポジトリ自体は稼働サービスではなく、架空の「サンプル市」（予算 300 億円・人口 5 万人）のサンプルデータが入っています。実際の自治体版を作る場合は、このテンプレートを fork して自地域向けに設定してください。
 
+## 公開例
+
+このテンプレートから作ったサイトです（いずれも非公式）。
+
+| 地域 | 区分 | サイト | リポジトリ |
+|---|---|---|---|
+| 福岡県 | 都道府県 | [サイトを見る](https://bakumon-mirai.github.io/budget-navi-fukuoka-pref/) | [budget-navi-fukuoka-pref](https://github.com/bakumon-mirai/budget-navi-fukuoka-pref) |
+| 福岡市 | 政令指定都市 | [サイトを見る](https://bakumon-mirai.github.io/budget-navi-fukuoka-city/) | [budget-navi-fukuoka-city](https://github.com/bakumon-mirai/budget-navi-fukuoka-city) |
+
+設定（`site.config.json`）やデータ（`data/`）の書き方で迷ったときの見本としても使えます。
+
 ---
 
 ## はじめての方へ
