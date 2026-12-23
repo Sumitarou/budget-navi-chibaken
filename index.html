@@ -95,9 +95,10 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
 .km-stat { padding: 24px; }
 .km-stat .k { font-size: 14px; font-weight: 500; color: var(--theme-text-muted); }
 .km-stat .v { font-size: 30px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.km-stat .v [data-draw] { white-space: nowrap; }
 .km-stat .v small { font-size: 15px; font-weight: 700; margin-left: 2px; }
 .km-stat .s { font-size: 13px; font-weight: 500; color: var(--theme-text-muted); }
-@media (max-width: 40rem) { .km-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .km-stat { padding: 16px; border-radius: 20px; } .km-stat .k { font-size: 12px; line-height: 1.6; } .km-stat .v { font-size: 24px; } .km-stat .s { font-size: 12px; line-height: 1.6; } }
+@media (max-width: 40rem) { .km-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .km-stat { padding: 16px; border-radius: 20px; } .km-stat .k { font-size: 12px; line-height: 1.6; } .km-stat .v { font-size: clamp(16px, 5.2vw, 24px); } .km-stat .v small { font-size: .6em; } .km-stat .s { font-size: 12px; line-height: 1.6; } }
 
 .km-flowgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem); gap: 16px; align-items: start; margin-bottom: 16px; }
 @media (max-width: 62rem) { .km-flowgrid { grid-template-columns: minmax(0, 1fr); } }
@@ -585,6 +586,9 @@ km.yen = (v) => {
 km.signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + km.yen(Math.abs(v));
 km.color = (fund) => dash.colors[Math.max(0, km.FUNDS.indexOf(fund))];
 km.mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// 一覧に同じ名前の事業がほかにもあるときだけ、項の名前を添えて見分けられるようにする
+km.hasSameName = (p, rows) => rows.some((q) => q !== p && q.name === p.name);
+km.projLabel = (p, rows) => (p.kou && km.hasSameName(p, rows) ? `${p.name}（${p.kou}）` : p.name);
 km.sel = null;
 km.pKan = '';
 km.pQ = '';
@@ -1015,7 +1019,10 @@ dash.draw('panel', (el) => {
     return ul;
   };
   const diffLine = (a, p) => { const pp = mk('p'); pp.append('前年度 ' + yen(p) + ' から '); pp.append(mk('span', a - p >= 0 ? 'km-up' : 'km-down', signed(a - p) + (p ? '（' + (a - p >= 0 ? '+' : '−') + Math.abs((a - p) / p * 100).toFixed(1) + '%）' : ''))); return pp; };
-  const projects = (kans, n) => proj.filter((p) => kans.includes(p.kan)).sort((a, b) => b.amount - a.amount).slice(0, n).map((p) => ({n: p.name, v: Number(p.amount)}));
+  const projects = (kans, n) => {
+    const rows = proj.filter((p) => kans.includes(p.kan)).sort((a, b) => b.amount - a.amount);
+    return rows.slice(0, n).map((p) => ({n: km.projLabel(p, rows), v: Number(p.amount)}));
+  };
   const sel = km.sel;
   const head = (eyebrow, name, value) => {
     el.append(mk('div', 'eyebrow', eyebrow), mk('h2', null, name), mk('div', 'big', yen(value)));
@@ -1032,7 +1039,11 @@ dash.draw('panel', (el) => {
       const exHit = exNames.filter((n) => proj.some((p) => p.kan === n));
       const baseProj = exHit.length ? proj.filter((p) => !exNames.includes(p.kan)) : proj;
       if (exHit.length) el.append(mk('p', 'km-note', `市町村への税交付金・清算金等（${exHit.join('・')}）は除いています。`));
-      el.append(list((baseProj.length ? baseProj : proj).slice().sort((a, b) => b.amount - a.amount).slice(0, 10).map((p) => ({n: p.name + '（' + p.kan + '）', v: Number(p.amount)}))));
+      el.append(list((baseProj.length ? baseProj : proj).slice().sort((a, b) => b.amount - a.amount).slice(0, 10).map((p) => {
+        // ふだんは款を添え、同じ款に同名の事業があるときは項を添える
+        const label = km.projLabel(p, proj.filter((q) => q.kan === p.kan));
+        return {n: label === p.name ? `${p.name}（${p.kan}）` : label, v: Number(p.amount)};
+      })));
     }
     return;
   }
@@ -1272,7 +1283,7 @@ dash.draw('kawari', (el) => {
     const ol = km.mk('ol', 'km-rank');
     rows.filter(ok).sort(cmp).slice(0, 5).forEach((r) => {
       const li = km.mk('li');
-      li.append(km.mk('span', 'n', r.p.name));
+      li.append(km.mk('span', 'n', km.projLabel(r.p, srcRows)));
       li.append(km.mk('span', 'v', `${km.yen(r.p.prev_budget)} → ${km.yen(r.p.amount)}（${km.signed(r.dif)}）`));
       ol.append(li);
     });
@@ -2008,9 +2019,16 @@ dash.draw('about-body', (el) => {
   const grantFlowTxt = M.category === 'prefecture'
     ? '歳出側の国庫支出金には歳入の国庫支出金を充て'
     : `歳出側の国県支出金には国庫支出金から先に充て、残りを${M.prefGrantName || '県支出金'}として${Number(M.koufukinToKenkokuThousand || 0) > 0 ? '（交付金の一部も国県支出金に含めて）' : ''}計算し`;
+  // 歳入の地方債が歳出側の地方債より多い自治体だけ、その差額の扱いを説明する（中身の名前は確認できた自治体だけ設定で書く）
+  const bondLbl = M.bondName || '市債';
+  const sumBy = (id, f) => (dash.data(id).data || []).reduce((s, r) => s + Number(f(r) || 0), 0);
+  const bondGap = sumBy('rev_kan', (r) => (r.group === bondLbl ? r.amount : 0)) - sumBy('exp_kan', (r) => r.chihousai);
+  const bondGapTxt = bondGap > 0
+    ? `${bondLbl}で歳出側地方債を上回る分（${M.bondToGeneralLabel ? M.bondToGeneralLabel + '、' : ''}${km.yen(bondGap)}）は一般財源、`
+    : '';
   const aboutNotes = [
     `まん中から右への流れ（款ごとの一般財源・${grantColLbl}・地方債・その他）は、予算書の総括表の数字そのままです。`,
-    `予算書には収入ごとの一般財源・特定財源の内訳がないため、左からまん中への流れの一部は差額から推計しています（図では点線の縁）。具体的には、${grantFlowTxt}、${kuriNote}、${M.bondName || '市債'}で歳出側地方債を上回る分（臨時財政対策債等）は一般財源、その他の収入は一般財源合計からの逆算で振り分けています。${Number(M.taxToOtherThousand || 0) > 0 ? `${M.taxName || '市税'}のうち${km.yen(Number(M.taxToOtherThousand))}は、使い道が決まっている税（都市計画税など）として「その他の特定財源」に入れています。` : ''}`,
+    `予算書には収入ごとの一般財源・特定財源の内訳がないため、左からまん中への流れの一部は差額から推計しています（図では点線の縁）。具体的には、${grantFlowTxt}、${kuriNote}、${bondGapTxt}その他の収入は一般財源合計からの逆算で振り分けています。${Number(M.taxToOtherThousand || 0) > 0 ? `${M.taxName || '市税'}のうち${km.yen(Number(M.taxToOtherThousand))}は、使い道が決まっている税（都市計画税など）として「その他の特定財源」に入れています。` : ''}`,
     ...(otherKans.length ? [`見やすくするため、金額の小さい款（${otherKans.join('・')}）は「その他の款」としてまとめています。`] : []),
     M.category === 'prefecture'
       ? '年度途中の補正予算、特別会計（国民健康保険・流域下水道・港湾整備など）と公営企業会計（水道・病院など）は含んでいません。'
