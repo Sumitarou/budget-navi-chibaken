@@ -103,8 +103,7 @@ python3 -m http.server 8000
 | パス | 内容 |
 |---|---|
 | `site.config.json` | **地域設定の集約ファイル**（自治体名・年度・配色・機能 ON/OFF・税率・比較コード・出典・運営者情報） |
-| `index.html` | ページ本体（`tools/build_site.py` が設定とデータを埋め込む） |
-| `vendor/d3.min.js` | 描画ライブラリ D3 v7.9.0（ISC ライセンス、`vendor/d3-LICENSE`） |
+| `index.html` | ページ本体（`tools/build_site.py` が設定とデータを埋め込む単一 HTML・外部 JS ライブラリ依存なし） |
 | `data/*.json`, `data/*.csv` | ページで使うデータ（金額単位：千円。CSV は Excel でそのまま開けます） |
 | `tools/build_site.py` | `site.config.json` と `data/*.json` を `index.html` / `data/*.csv` へ一括同期 |
 | `tools/check.py` | 予算総額・款項・事業一覧・繰入金・決算比較の自動検算（不一致があれば終了コード 1） |
@@ -125,10 +124,9 @@ python3 -m http.server 8000
 
 - 本テンプレートは [thunder-19900512/komoro-budget](https://github.com/thunder-19900512/komoro-budget)（Copyright (c) 2026 Yuji Yamada・MIT License）を fork して汎用化したものです（名称について特別な利用規則はなく、各地域版は有志がそれぞれの責任・名称で公開する形です。fork 先では「まるっと予算ナビ＠○○市」としても、「○○市 予算ビュー」など独自のサイト名にしても自由に公開できます。なお、本テンプレートおよび各地域版は原著作者や特定政党の公認プロジェクトではありません）。
 - 本家の MIT License 対象範囲（`index.html`・`tools/`）および本テンプレートで新規追加したファイル（`site.config.json`・`docs/`・`.claude/`・`.github/`・追加ツール・架空サンプルデータ）の詳細は [NOTICE](NOTICE) と [LICENSE](LICENSE) を参照してください（GitHub のライセンス自動判定を正常に動作させるため、本家 `LICENSE` 末尾の適用範囲の注記は原文のまま [NOTICE](NOTICE) へ移しています）。
-- `vendor/d3.min.js`：ISC License（Copyright 2010-2023 Mike Bostock、[vendor/d3-LICENSE](vendor/d3-LICENSE)）
 - **Git 履歴上のデータに関する注意**：本テンプレートは原著作者への帰属と変更履歴の追跡性を保つため、GitHub の fork 関係を維持しています。そのため fork 元のコミット履歴に含まれる小諸市の公開資料由来データ（旧 `data/`・旧 `og.png`）は MIT License の対象外です。また、自地域版を公開する際は、各自治体および総務省の公開資料の利用条件を確認し、出典を明記してください。
 
 ### このテンプレートを fork して公開するときのライセンス上の注意
 
-- **[LICENSE](LICENSE) の原著作者の著作権表示（`Copyright (c) 2026 Yuji Yamada`）および MIT License 本文と、[NOTICE](NOTICE)・[vendor/d3-LICENSE](vendor/d3-LICENSE) は削除しないでください。** 自身の改変分の著作権表記を `LICENSE` に追記したり、自地域の変更点を `NOTICE` に追記することは問題ありません。
+- **[LICENSE](LICENSE) の原著作者の著作権表示（`Copyright (c) 2026 Yuji Yamada`）および MIT License 本文と、[NOTICE](NOTICE) は削除しないでください。** 自身の改変分の著作権表記を `LICENSE` に追記したり、自地域の変更点を `NOTICE` に追記することは問題ありません。
 - 自治体の予算書・総務省の統計データから作成した `data/` については、出典元の利用規約（著作権・二次利用条件・出典記載方法）に従ってください。
