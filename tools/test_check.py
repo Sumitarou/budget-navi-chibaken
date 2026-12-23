@@ -104,7 +104,7 @@ class CheckTest(unittest.TestCase):
         cfg['operator'].update(name='テスト運営者', disclaimer='公式サイトではありません。当初予算であり補正予算・決算とは異なります。')
         cfg['theme']['primary'] = '#336699'
         cfg['tax'].update(taxName=v['juminzei'], prefTaxName=f'{short}民税', rate=v['rate'][0], adjustmentRate=v['rate'][1], kyuchi=1, sourceNote='公式ページで確認')
-        cfg['compare'].update(ruijiTabLabel=v['ruiji'], ruijiTitle=v['ruiji'], ruijiGroupDesc='テスト類型説明', ruijiCriteria=['人口規模が近い（テスト）'])
+        cfg['compare'].update(kinrinDisclaimer='近隣自治体との比較注記（テスト）', ruijiTabLabel=v['ruiji'], ruijiTitle=v['ruiji'], ruijiGroupDesc='テスト類型説明', ruijiCriteria=['人口規模が近い（テスト）'])
         cfg['sources'][0]['url'] = 'https://example.com/'
         write(self.dir / 'site.config.json', cfg)
 
@@ -410,11 +410,11 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
     def test_hikaku_sample_leftover_and_prefecture_code_and_zenkaku_count(self):
-        """優先度高4・中・低: hikaku.md のサンプル残存、都道府県コード400009、全角・複合団体数を検証。"""
+        """優先度高4・中・低: hikaku.md のサンプル残存、都道府県コード400009の区分照合、全角・複合団体数を検証。"""
         self.make_real()
-        # 都道府県コード 400009 は category='city' でも拒否
+        # 都道府県コード 400009 は category='city' では区分不一致で NG
         self.cfg(lambda c: c['municipality'].update(code='400009'))
-        self.assert_ng(self.release(), '都道府県コード')
+        self.assert_ng(self.release(), 'category="prefecture"')
         self.cfg(lambda c: c['municipality'].update(code='402311'))
 
         # 複合表記「2市3町」と「20市のうち1市」は OK、全角「５市町」は NG
@@ -613,50 +613,475 @@ class CheckTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn('JSON 構文エラー', out)
 
-    def test_common_validations_and_muni_load_table(self):
-        """共通検算: 衝突マーカー・欠落スクリプト・prev_budget/prev_kessan/kikin/hojo/choki/gikai/ruijiGroup・市区町村load_tableを検証。"""
-        # 1. 衝突マーカーと欠落スクリプト参照は NG
+    def test_prefecture_category_passes_release_and_checks_tax(self):
+        """都道府県（category=prefecture）が正しい設定で --release を通過し、税率誤りを NG にする。"""
+        self.make_real()
+        self.cfg(lambda c: (
+            c['municipality'].update(
+                name='広島県', shortName='広島', prefecture='広島県', prefectureShort='県',
+                type='県', category='prefecture', residentTerm='県民',
+                taxName='県税', bondName='県債', prefGrantName='', code='340006', prefCode='34',
+            ),
+            c['tax'].update(
+                rate=0.04, adjustmentRate=0.02, perCapita=1500, kyuchi=1,
+                designatedCityRate=0.02, designatedCityAdjustmentRate=0.01,
+                taxName='県民税', prefTaxName='市町村民税',
+            ),
+        ))
+        self.edit('data/rev_kan.json', lambda rows: [
+            r.update(group='県税' if r['group'] == '市税' else ('県債' if r['group'] == '市債' else ('国庫支出金' if r['group'] == '県支出金' else r['group'])))
+            for r in rows
+        ])
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        # 都道府県で所得割 6%（一般市用）は NG
+        self.cfg(lambda c: c['tax'].update(rate=0.06))
+        self.assert_ng(self.release(), '都道府県の所得割率')
+        # 政令市を抱える広島県で designatedCityRate 未設定は NG（W2）
+        self.cfg(lambda c: (c['tax'].update(rate=0.04), c['tax'].pop('designatedCityRate', None)))
+        self.assert_ng(self.release(), '政令指定都市を抱える道府県では')
+        # 都道府県で kinrinWho に「市町」が残っていると NG（W6）、一方「区分」「政令指定都市」は誤検知しない
+        self.cfg(lambda c: (
+            c['tax'].update(designatedCityRate=0.02),
+            c['features'].update(kinrin=True),
+            c['compare'].update(kinrinWho='比べた4市町'),
+        ))
+        self.assert_ng(self.release(), '市町村向けの表現が残っています')
+        self.cfg(lambda c: (
+            c['features'].update(kinrin=True, kenCompare=True),
+            c['compare'].update(
+                kinrinTitle='近隣の県と比べる',
+                kinrinLead='全国47都道府県から、政令指定都市3市を抱える県など近隣の4県と広島県の決算を並べました。',
+                kinrinDisclaimer='政令市の有無や広島市が道府県の事務の一部を担う点、東京都の特別区制度によって数字は変わります。',
+                kinrinWho='比べた4県',
+                kenTitle='全国47都道府県で並べる',
+                kenNote='政令市の多い府県では1人あたり教育費が小さく出る傾向があります。',
+            ),
+        ))
+        # compare.json が無いためデータ存在エラーは出るが、呼び方・団体数エラーは出ないことを検証
+        _, out_w6 = self.release()
+        self.assertNotIn('市町村向けの表現が残っています', out_w6)
+        self.assertNotIn('一致しません', out_w6)
+        # 税率省略は NG（W1）
+        self.cfg(lambda c: (c['features'].update(kinrin=False, kenCompare=False), c['tax'].pop('rate', None)))
+        self.assert_ng(self.release(), '省略せず数値で明記')
+        self.cfg(lambda c: c['tax'].update(rate=0.04))
+        # 都道府県で perCapita=3000（市町村標準）は NG（W4）
+        self.cfg(lambda c: (
+            c['features'].update(kinrin=False, kenCompare=False),
+            c['tax'].update(perCapita=3000),
+        ))
+        self.assert_ng(self.release(), '都道府県の均等割')
+        # 都道府県版の sources に市町村別決算状況調が残っていれば NG（W2）
+        self.cfg(lambda c: (
+            c['tax'].update(perCapita=1500),
+            c['sources'].append({'label': '令和6年度 市町村別決算状況調（総務省）', 'url': 'https://www.soumu.go.jp/'}),
+        ))
+        self.assert_ng(self.release(), '市町村向けの統計名が残っています')
+        # 都道府県版で tax.prefTaxName が「県民税」のままなら NG（W2）
+        self.cfg(lambda c: (
+            c['sources'].pop(),
+            c['tax'].update(prefTaxName='県民税'),
+        ))
+        self.assert_ng(self.release(), 'tax.prefTaxName')
+        # 政令市のない鳥取県（310000）で designatedCityRate が残っていれば NG（W6）
+        self.cfg(lambda c: (
+            c['municipality'].update(name='鳥取県', shortName='鳥取', prefecture='鳥取県', code='310000', prefCode='31'),
+            c['tax'].update(prefTaxName='市町村民税', designatedCityRate=0.02, designatedCityAdjustmentRate=0.01),
+        ))
+        self.assert_ng(self.release(), '政令指定都市のない都府県では')
+        # 決算カード _ignore の理由付き除外が通り（除外件数・理由も出力）、理由空は NG（W3）
+        self.copy_site()
+        self.edit('tools/ref/kessan_card.json', lambda d: (
+            d['R6'].update({'実質公債費比率': 99.9, '_ignore': {'実質公債費比率': '総務省資料間の公表差'}}),
+        ))
+        code_ign, out_ign = self.run_tool('check.py')
+        self.assertEqual(code_ign, 0, out_ign)
+        self.assertIn('除外1件：R6 実質公債費比率＝総務省資料間の公表差', out_ign)
+        self.edit('tools/ref/kessan_card.json', lambda d: d['R6'].update({'_ignore': {'実質公債費比率': ''}}))
+        self.assert_ng(self.run_tool('check.py'), '_ignore に理由が未記入')
+        # prev_budget が空文字なら null 扱い（OK）、文字列なら日本語 NG（W2）
+        self.copy_site()
+        self.edit('data/projects.json', lambda rows: rows[0].update(prev_budget=''))
+        self.assertEqual(self.run_tool('build_site.py')[0], 0)
+        self.assertEqual(self.run_tool('check.py')[0], 0)
+        self.edit('data/projects.json', lambda rows: rows[0].update(prev_budget='1,000'))
+        self.assert_ng(self.run_tool('check.py'), 'prev_budget が数値ではありません')
+
+    def test_projects_prev_budget_kan_sum_mismatch_is_rejected(self):
+        """projectsMode=all で全件入力時の prev_budget 款合計不一致を NG、一部 null（10%超含む）は WARN で後方互換許容（W3）。"""
+        # 10%超が null でも後方互換として終了コード 0（WARN 出力）
+        self.edit('data/projects.json', lambda rows: [r.update(prev_budget=None) for r in rows[:8]])
+        self.assertEqual(self.run_tool('build_site.py')[0], 0)
+        code, out = self.run_tool('check.py')
+        self.assertEqual(code, 0, out)
+        self.assertIn('WARN', out)
+        # null と同じ款の別事業に過大額を足しても NG（W3）
+        self.copy_site()
+        self.edit('data/projects.json', lambda rows: (
+            rows[0].update(prev_budget=None),
+            next(r for r in rows[1:] if r['kan'] == rows[0]['kan']).update(prev_budget=50000000),
+        ))
+        self.assertEqual(self.run_tool('build_site.py')[0], 0)
+        self.assert_ng(self.run_tool('check.py'), '入力計:')
+        # 全件入力で款合計が不一致なら NG
+        self.copy_site()
+        self.edit('data/projects.json', lambda rows: rows[0].update(prev_budget=rows[0]['prev_budget'] + 1000))
+        self.assertEqual(self.run_tool('build_site.py')[0], 0)
+        self.assert_ng(self.run_tool('check.py'), '事業の前年度予算額の合計＝款の前年度額')
+        # 令和9年度以降は税制改正の3項目すべて更新が必要（W4）
+        self.copy_site()
+        self.make_real()
+        self.cfg(lambda c: (
+            c['municipality'].update(fiscalYear='令和9年度', fiscalYearShort='R9', prevFiscalYear='令和8年度', prevFiscalYearShort='R8'),
+            c['tax'].update(incomeYearLabel='令和8年', kyuyoMinDeduction=740000),
+        ))
+        self.assert_ng(self.release(), 'kyuyoMinThreshold')
+        self.cfg(lambda c: c['tax'].update(kyuyoMinThreshold=2200000, spouseIncomeLimitMan=136))
+        code_r9, out_r9 = self.release()
+        self.assertEqual(code_r9, 0, out_r9)
+
+    def test_prefecture_build_helpers(self):
+        """W4・W8: 全47都道府県コードのチェックディジット、必須列未検出エラー、年度不足エラーを検証。"""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('bc', str(ROOT / 'tools/build_compare.py'))
+        bc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bc)
+        spec_ck = importlib.util.spec_from_file_location('ck', str(ROOT / 'tools/check.py'))
+        ck = importlib.util.module_from_spec(spec_ck)
+        spec_ck.loader.exec_module(ck)
+        self.assertEqual(len(bc.PREF_CODE_TO_NAME), 47)
+        for code in bc.PREF_CODE_TO_NAME:
+            self.assertTrue(ck.valid_muni_code(code), f'invalid pref code: {code}')
+        with self.assertRaises(SystemExit):
+            bc.require_pref_col([['区分', 'その他']], r'普通建設事業費', 'テスト列')
+        # 未登録年度が含まれる場合は黙ってスキップせず SystemExit（C2）
+        bad_cfg = {
+            'municipality': {'code': '340006', 'name': '広島県', 'category': 'prefecture'},
+            'compare': {'years': ['R6', 'R99'], 'kinrinCodes': {}, 'ruijiCodes': {}},
+            'features': {'kinrin': False, 'ruiji': False, 'kikin': False},
+        }
+        with self.assertRaises(SystemExit):
+            bc.main_prefecture(bad_cfg)
+
+    def test_fy_short_og_path_pop_date_and_kinrin_title(self):
+        """W2・Suggestion: fiscalYearShort不一致、サブディレクトリog.png、人口日付ソート、kinrinTitle空を検証。"""
+        self.make_real()
+        # fiscalYearShort 不一致は NG
+        self.cfg(lambda c: c['municipality'].update(fiscalYearShort='R7'))
+        self.assert_ng(self.release(), 'fiscalYearShort')
+        self.cfg(lambda c: c['municipality'].update(fiscalYearShort='R8'))
+        # サブディレクトリ配下の og.png は NG
+        self.cfg(lambda c: c['site'].update(ogImage=c['site']['url'] + 'img/og.png'))
+        self.assert_ng(self.release(), 'リポジトリ直下の og.png')
+        self.cfg(lambda c: c['site'].update(ogImage=c['site']['url'] + 'og.png'))
+        # 2026-4-1 より 2026-10-01 が最新として扱われる（文字列比較なら 2026-4-1 が大きくなる）
+        self.edit('data/population.json', lambda rows: rows.extend([
+            {'date': '2026-4-1', 'population': 10, 'basis': '古い'},
+            {'date': '2026-10-01', 'population': 50000, 'basis': '最新'},
+        ]))
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        # 都道府県で kinrinTitle 空は NG
+        self.copy_site()
+        self.make_real()
+        self.cfg(lambda c: (
+            c['municipality'].update(
+                name='広島県', shortName='広島', prefecture='広島県', prefectureShort='県',
+                type='県', category='prefecture', residentTerm='県民',
+                taxName='県税', bondName='県債', prefGrantName='', code='340006', prefCode='34',
+            ),
+            c['tax'].update(rate=0.04, adjustmentRate=0.02, perCapita=1500, kyuchi=1,
+                            designatedCityRate=0.02, designatedCityAdjustmentRate=0.01,
+                            taxName='県民税', prefTaxName='市町村民税'),
+            c['features'].update(kinrin=True),
+            c['compare'].update(kinrinTitle=''),
+        ))
+        self.assert_ng(self.release(), 'compare.kinrinTitle が未設定')
+
+    def test_html_conflict_missing_script_and_pref_shisuhyo_source(self):
+        """W1・Suggestion: 衝突マーカー残存、欠落スクリプト参照、都道府県財政指数表の出典欠落を NG にする。"""
+        # 1. Git 衝突マーカー残存は NG（fork-guide セクション 6 を案内）
         html_p = self.dir / 'index.html'
         orig = html_p.read_text(encoding='utf-8')
         html_p.write_text(orig + '\n<<<<<<< HEAD\n=======\n>>>>>>> template/main\n', encoding='utf-8')
         self.assert_ng(self.run_tool('check.py'), '衝突マーカー')
+        # 2. 存在しないローカル <script src> 参照は NG
         html_p.write_text(orig.replace('</style>', '</style>\n<script src="vendor/d3.min.js"></script>', 1), encoding='utf-8')
         self.assert_ng(self.run_tool('check.py'), '存在しないスクリプト参照(vendor/d3.min.js)')
-        # 2. 繰入金前年度不一致・prev空文字・補助金総額超過・prev_kessan文字列・choki乖離・ken/ruijiGroup・gikai.n
+        # 3. 都道府県版で比較 ON のとき「都道府県財政指数表」が出典に無ければ NG
         self.copy_site()
+        self.make_real()
+        self.cfg(lambda c: (
+            c['municipality'].update(
+                name='広島県', shortName='広島', prefecture='広島県', prefectureShort='県',
+                type='県', category='prefecture', residentTerm='県民',
+                taxName='県税', bondName='県債', prefGrantName='', code='340006', prefCode='34',
+            ),
+            c['tax'].update(rate=0.04, adjustmentRate=0.02, perCapita=1500, kyuchi=1,
+                            designatedCityRate=0.02, designatedCityAdjustmentRate=0.01,
+                            taxName='県民税', prefTaxName='市町村民税'),
+            c['features'].update(kinrin=True),
+            c['compare'].update(kinrinTitle='近隣の県と比べる', kinrinWho='比べた4県'),
+            c['sources'].append({'label': '令和6年度 都道府県決算状況調（総務省）', 'url': 'https://www.soumu.go.jp/'}),
+        ))
+        self.assert_ng(self.release(), '都道府県財政指数表')
+
+    def test_self_in_compare_codes_and_pref_mismatch(self):
+        """W5・S4: 比較先に自団体コード混入を NG、コード先頭2桁と都道府県名の不一致を NG にする。"""
+        self.make_real()
+        # 福岡市(401307)相当の那珂川市(402311)で佐賀県と書いたら NG（S4）
+        self.cfg(lambda c: c['municipality'].update(prefecture='佐賀県'))
+        self.assert_ng(self.release(), '団体コード 402311 の都道府県は「福岡県」')
+        # 比較先に自団体コードが含まれていたら NG（W5: kinrinCodes / ruijiCodes）
+        self.cfg(lambda c: (
+            c['municipality'].update(prefecture='福岡県'),
+            c['features'].update(kinrin=True),
+            c['compare'].update(kinrinCodes={'402311': '那珂川市'}),
+        ))
+        self.assert_ng(self.release(), 'compare.kinrinCodes に自団体コード')
+        self.cfg(lambda c: (
+            c['features'].update(kinrin=False, ruiji=True),
+            c['compare'].update(kinrinCodes={}, ruijiCodes={'402311': '那珂川市'}),
+        ))
+        self.assert_ng(self.release(), 'compare.ruijiCodes に自団体コード')
+
+    def test_unregistered_kan_exclude_kan_stale_year_and_exp_group(self):
+        """R1/R3/W2/W3/W4/S1: 未登録款WARN、都道府県excludeKan WARN、古い年度WARN、独自group許容と他款名衝突NGを検証。"""
+        self.make_real()
+        # S1: 独自のまとめ名（例：商工・労働費）は通り、既存の別款名との衝突は NG
+        def set_custom_grp(rows):
+            for r in rows:
+                if r['kan'] in ('商工費', '労働費'):
+                    r['group'] = '商工・労働費'
+        self.edit('data/exp_kan.json', set_custom_grp)
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        def set_collide_grp(rows):
+            for r in rows:
+                if r['kan'] == '議会費':
+                    r['group'] = '総務費'
+        self.edit('data/exp_kan.json', set_collide_grp)
+        self.assert_ng(self.release(), '別の款名と重複しています')
+        # W2 / R1: 未登録の款名（「民生費」→「福祉費」）は WARN が出て、kanDescriptions 追加で消える
+        self.copy_site()
+        self.make_real()
+        def rename_minsei(rows):
+            for r in rows:
+                if r.get('kan') == '民生費':
+                    r['kan'] = '福祉費'
+                    if r.get('group') == '民生費':
+                        r['group'] = '福祉費'
+        for fn in ('data/exp_kan.json', 'data/exp_kou.json'):
+            self.edit(fn, rename_minsei)
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        self.assertIn('款「福祉費」の説明が未登録', out)
+        self.cfg(lambda c: c.update(kanShortDescriptions={'福祉費': '福祉・子育て'}))
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        self.assertIn('款「福祉費」の説明が未登録', out)
+        self.cfg(lambda c: c.update(kanDescriptions={'福祉費': '福祉・子育て支援など。'}))
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn('説明が未登録', out)
+        # W4 / R3 / F1: description / projectsLead（最上位） / 予算の sources.label の古い年度は WARN
+        self.cfg(lambda c: (
+            c['site'].update(description='令和7年度の予算です'),
+            c.update(projectsLead='令和7年度の全事業一覧'),
+            c['sources'][0].update(label='令和7年度 当初予算書'),
+        ))
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        self.assertIn('site.description に含まれる年度', out)
+        self.assertIn('projectsLead に含まれる年度', out)
+        self.assertIn('sources の予算書出典に fiscalYear', out)
+        # W3: 都道府県版で諸支出金が無く excludeKan 未設定なら WARN
+        self.copy_site()
+        self.make_real()
+        self.cfg(lambda c: (
+            c['municipality'].update(
+                name='広島県', shortName='広島', prefecture='広島県', prefectureShort='県',
+                type='県', category='prefecture', residentTerm='県民',
+                taxName='県税', bondName='県債', prefGrantName='', code='340006', prefCode='34',
+            ),
+            c['tax'].update(rate=0.04, adjustmentRate=0.02, perCapita=1500, kyuchi=1,
+                            designatedCityRate=0.02, designatedCityAdjustmentRate=0.01,
+                            taxName='県民税', prefTaxName='市町村民税'),
+        ))
+        code, out = self.run_tool('check.py')
+        self.assertIn('exp_kan.json に「諸支出金」がありません', out)
+
+    def test_kikin_prev_and_hojo_amount_checks(self):
+        """W2・W3: 繰入金の前年度合計不一致を NG、type=kaikei を許容、補助金の総額超過を NG・対応事業超過を WARN にする。"""
+        self.make_real()
+        # 1. type: "kaikei" は許容される
+        def set_kaikei(rows):
+            rows[-1]['type'] = 'kaikei'
+        self.edit('data/rev_kikin.json', set_kaikei)
+        code, out = self.release()
+        self.assertEqual(code, 0, out)
+        # 2. 繰入金の前年度額を10倍にすると NG
         def bad_kikin_prev(rows):
-            rows[0]['prev'] = ''
+            rows[0]['prev'] = rows[0]['prev'] * 10
         self.edit('data/rev_kikin.json', bad_kikin_prev)
-        self.assert_ng(self.run_tool('check.py'), 'rev_kikin.json 1行目: prev は null または 0 以上の数値')
+        self.assert_ng(self.release(), '前年度内訳の合計＝前年度繰入金の款の額')
+        # 3. 補助金が予算総額を超えると NG、対応事業の額を超えると WARN
+        self.copy_site()
+        def hojo_over_proj(rows):
+            rows[0]['amount'] = 1500000  # 対応事業（脱炭素推進事業）を超過、総額(300億)以下
+        self.edit('data/hojo.json', hojo_over_proj)
+        self.run_tool('build_site.py')
+        code, out = self.run_tool('check.py')
+        self.assertEqual(code, 0, out)
+        self.assertIn('対応事業', out)
+        def hojo_over_total(rows):
+            rows[0]['amount'] = 420000000  # 予算総額超過
+        self.edit('data/hojo.json', hojo_over_total)
+        self.run_tool('build_site.py')
+        self.assert_ng(self.run_tool('check.py'), '補助金一覧')
+        # 4. projects.json の prev_kessan が文字列なら NG（W2）
         self.copy_site()
         def bad_prev_kessan(rows):
             rows[0]['prev_kessan'] = '830,000'
         self.edit('data/projects.json', bad_prev_kessan)
         self.assert_ng(self.run_tool('check.py'), 'prev_kessan が数値ではありません')
+        # 5. rev_kikin.json の prev が空文字なら TypeError でなく日本語 NG（W3）
         self.copy_site()
+        def empty_kikin_prev(rows):
+            rows[0]['prev'] = ''
+        self.edit('data/rev_kikin.json', empty_kikin_prev)
+        self.assert_ng(self.run_tool('check.py'), 'rev_kikin.json 1行目: prev は null または 0 以上の数値')
+
+    def test_excerpt_prev_budget_kessan_outlier_and_ruiji_note(self):
+        """W1・S1・S2: excerpt の prev_budget 超過を NG、prev_kessan 桁違いを WARN、都道府県 ruijiNote 誤記を NG にする。"""
+        # 1. excerpt で prev_budget が款の前年度額を超えると NG（W1）
+        self.cfg(lambda c: c.update(projectsMode='excerpt'))
+        def bump_prev(rows):
+            rows[0]['prev_budget'] = 999999999
+        self.edit('data/projects.json', bump_prev)
+        self.run_tool('build_site.py')
+        self.assert_ng(self.run_tool('check.py'), '主要事業の款ごとの前年度予算額の合計≦款の前年度額')
+        # 2. prev_kessan が prev_budget の 10 倍だと WARN が出るが NG にはならない（S1）
+        self.copy_site()
+        def bump_kessan(rows):
+            for r in rows:
+                if r.get('prev_budget') and r.get('prev_kessan'):
+                    r['prev_kessan'] = r['prev_budget'] * 10
+                    break
+        self.edit('data/projects.json', bump_kessan)
+        self.run_tool('build_site.py')
+        code, out = self.run_tool('check.py')
+        self.assertEqual(code, 0, out)
+        self.assertIn('桁違いがないか確認してください', out)
+        # 3. 都道府県の compare.ruijiNote：「類似団体」は NG、別グループ名（C等）と東京都「中央値」は WARN（S2）
+        self.copy_site()
+        self.make_real()
+        self.cfg(lambda c: (
+            c['municipality'].update(
+                name='東京都', shortName='東京', prefecture='東京都', prefectureShort='都',
+                type='都', category='prefecture', residentTerm='都民',
+                taxName='都税', bondName='都債', prefGrantName='', code='130001', prefCode='13',
+            ),
+            c['tax'].update(rate=0.04, adjustmentRate=0.02, perCapita=1500, kyuchi=1,
+                            taxName='都民税', prefTaxName='区市町村民税'),
+            c['features'].update(ruiji=True),
+            c['compare'].update(
+                ruijiGroup='F',
+                ruijiNote='類似団体区分（Cグループ）の中央値を表示しています。',
+            ),
+        ))
+        code, out = self.release()
+        self.assertEqual(code, 1, out)
+        self.assertIn('類似団体', out)
+        self.assertIn('WARN  compare.ruijiNote に自県（F）と異なるグループ名（C）', out)
+        self.assertIn('WARN  東京都（1団体のみのFグループ）の compare.ruijiNote に「中央値」', out)
+        # 「類似団体」を除けば、補足文としての Cグループ・中央値記載は WARN のみで NG にならない
+        self.cfg(lambda c: c['compare'].update(ruijiNote='Cグループは参考。1団体だけなので中央値は表示していません。'))
+        code, out = self.release()
+        self.assertNotIn('compare.ruijiNote に市区町村向けの', out)
+        self.assertIn('WARN  compare.ruijiNote に自県（F）と異なるグループ名（C）', out)
+        self.assertIn('WARN  東京都（1団体のみのFグループ）の compare.ruijiNote に「中央値」', out)
+
+    def test_required_config_fields_types_and_null_sections(self):
+        """W2・S4: ruijiCriteria の型違い、必須表示項目の空値、セクションの null を日本語エラーで NG にする。"""
+        self.make_real()
+        self.cfg(lambda c: c['compare'].update(ruijiCriteria='文字列は不可'))
+        self.assert_ng(self.release(), 'compare.ruijiCriteria は文字列の配列')
+        self.copy_site()
+        self.make_real()
+        self.cfg(lambda c: (
+            c['municipality'].update(fiscalYear='', budgetSourceLabel=''),
+            c['site'].update(name=''),
+        ))
+        code, out = self.release()
+        self.assertEqual(code, 1, out)
+        self.assertIn('site.name が未設定', out)
+        self.assertIn('municipality.fiscalYear が未設定', out)
+        self.assertIn('municipality.budgetSourceLabel が未設定', out)
+        self.copy_site()
+        self.make_real()
+        self.cfg(lambda c: c.update(kikin=None))
+        code, out = self.run_tool('check.py')
+        self.assertEqual(code, 1, out)
+        self.assertIn('site.config.json: kikin はオブジェクト', out)
+        self.assertNotIn('Traceback', out)
+
+    def test_choki_compare_sync_validation(self):
+        """S1: choki.json の最新年度欠落と compare.json との値の食い違いを NG にする。"""
+        # 1. 最新年度 R6 を消すと NG
         def drop_r6(obj):
             obj.pop('R6', None)
         self.edit('data/choki.json', drop_r6)
         self.run_tool('build_site.py')
         self.assert_ng(self.run_tool('check.py'), '最新年度 R6 がありません')
+        # 2. R6 の chihosai・jisshitsu_kosai を改変すると NG
         self.copy_site()
-        self.cfg(lambda c: c['compare'].update(ruijiGroup=''))
+        def tamper_r6(obj):
+            obj['R6']['chihosai'] = obj['R6']['chihosai'] * 10
+            obj['R6']['jisshitsu_kosai'] = 148.0
+        self.edit('data/choki.json', tamper_r6)
         self.run_tool('build_site.py')
-        self.assert_ng(self.run_tool('check.py'), 'compare.ruijiGroup が未設定')
-        # 県名取り違えと tax.rate 省略も NG
+        self.assert_ng(self.run_tool('check.py'), 'R6.jisshitsu_kosai')
+
+    def test_compare_missing_ken_median_gikai_n_and_soumu_dup(self):
+        """W2・S1・S3: ken/median欠落をNG、gikai.jsonのn欠落をNG、soumu_files重複IDを停止させる。"""
+        # 1. S1: kenCompare ON で ken が空なら NG、median/rank が空なら NG
+        def drop_ken(obj):
+            obj['ken'] = {}
+        self.edit('data/compare.json', drop_ken)
+        self.run_tool('build_site.py')
+        self.assert_ng(self.run_tool('check.py'), 'ランキングデータ（ken）がありません')
         self.copy_site()
-        self.make_real()
-        self.cfg(lambda c: c['municipality'].update(prefecture='佐賀県'))
-        self.assert_ng(self.release(), '団体コード 402311 の都道府県は「福岡県」')
+        def drop_median(obj):
+            obj['median'] = {}
+        self.edit('data/compare.json', drop_median)
+        self.run_tool('build_site.py')
+        self.assert_ng(self.run_tool('check.py'), '中央値（median）または順位（rank）がありません')
+        # 2. S3: gikai.json の n が欠けたら NG
         self.copy_site()
-        self.make_real()
-        self.cfg(lambda c: c['tax'].pop('rate', None))
-        self.assert_ng(self.release(), 'tax.rate と tax.adjustmentRate は省略せず')
-        # 3. 先頭6行が空の市区町村 Excel（7〜8行目に表題・令6.10.1現在）を load_table が正しく読み、表題・年度違いは止める
+        def drop_gikai_n(obj):
+            for k, v in obj.items():
+                if k != '_meta' and isinstance(v, dict):
+                    v.pop('n', None)
+                    break
+        self.edit('data/gikai.json', drop_gikai_n)
+        self.run_tool('build_site.py')
+        self.assert_ng(self.run_tool('check.py'), 'gikai.json の件数 n が 1 以上の整数でない')
+        # 3. W2: soumu_files.json に重複 ID があれば validate_soumu_files が停止
         import sys as _sys
         _sys.path.insert(0, str(ROOT / 'tools'))
         import build_compare as bc
-
+        dup_sf = {
+            'kessan': {
+                'R5': {'city': ['000999900'], 'town': []},
+                'R6': {'city': ['000999900'], 'town': []},
+            },
+            'pref_kessan': {},
+        }
+        with self.assertRaises(SystemExit):
+            bc.validate_soumu_files(dup_sf)
+        # 4. C1: 先頭6行が空の市区町村 Excel（7〜8行目に表題・令6.10.1現在）を load_table が正しく読み、表題・年度違いは止める
         class _FakeSheet:
             def __init__(self, rows):
                 self._rows = rows
@@ -670,7 +1095,12 @@ class CheckTest(unittest.TestCase):
             r_data = [None] * 16
             r_data[14] = '402311'
             r_data[15] = 74.95
-            return [tuple()] * 6 + [(title,), tuple(), tuple(r_hdr)] + [tuple()] * 5 + [tuple(r_data)]
+            return (
+                [tuple()] * 6
+                + [(title,), tuple(), tuple(r_hdr)]
+                + [tuple()] * 5
+                + [tuple(r_data)]
+            )
 
         orig_open = bc.open_wb
         try:
@@ -678,11 +1108,22 @@ class CheckTest(unittest.TestCase):
             tbl = bc.load_table('000000000', expected_year='R6', expected_idx=0)
             self.assertIn('402311', tbl)
             with self.assertRaises(SystemExit):
-                bc.load_table('000000000', expected_year='R6', expected_idx=1)
+                bc.load_table('000000000', expected_year='R6', expected_idx=1)  # 歳入の枠に概況
             with self.assertRaises(SystemExit):
-                bc.load_table('000000000', expected_year='R5', expected_idx=0)
+                bc.load_table('000000000', expected_year='R5', expected_idx=0)  # R5 の枠に令6
         finally:
             bc.open_wb = orig_open
+        # 5. W1・W2: 町村で kenCompare=True・ken={} は通過、ruijiGroup 空は NG
+        self.copy_site()
+        self.edit('data/compare.json', drop_ken)
+        self.cfg(lambda c: c['municipality'].update(category='town', type='町', residentTerm='町民', taxName='町税', bondName='町債'))
+        self.run_tool('build_site.py')
+        code, out = self.run_tool('check.py')
+        self.assertNotIn('ランキングデータ（ken）がありません', out)
+        self.copy_site()
+        self.cfg(lambda c: c['compare'].update(ruijiGroup=''))
+        self.run_tool('build_site.py')
+        self.assert_ng(self.run_tool('check.py'), 'compare.ruijiGroup が未設定')
 
 
 if __name__ == '__main__':

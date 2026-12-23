@@ -113,8 +113,6 @@ def main():
     projects_mode = cfg.get('projectsMode', 'all')
 
     # W3 & W7: projectsMode・features・必須キーの検証
-    if muni.get('category') == 'prefecture' or muni.get('type') in ('都', '道', '府', '県'):
-        raise SystemExit('都道府県はこのテンプレートの当面の対象外です（市区町村向け）。')
     if projects_mode not in ALLOWED_PROJECTS_MODES:
         raise SystemExit(f'projectsMode "{projects_mode}" は無効です（許可値: {", ".join(ALLOWED_PROJECTS_MODES)}）。')
     if not isinstance(feat, dict):

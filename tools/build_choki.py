@@ -64,11 +64,50 @@ def ensure(fid, ext):
     return True
 
 
+def main_prefecture(cfg):
+    """都道府県版（category='prefecture'）の data/choki.json を生成する。"""
+    muni = cfg['municipality']
+    code = str(muni['code'])
+    name = muni['name']
+    if code not in bc.PREF_CODE_TO_NAME:
+        raise SystemExit(f'都道府県コードが正しくありません: {code}（{name}）')
+    out = {'_meta': {'code': code, 'isSample': False}}
+    for y, fids in bc.PREF_KESSAN.items():
+        r11, _ = bc.load_pref_rows(fids['t1_1'])
+        r13, _ = bc.load_pref_rows(fids['t1_3'])
+        r132, _ = bc.load_pref_rows(fids['t13_2'])
+        r172, h172 = bc.load_pref_rows(fids['t17_2_3'])
+        col_bond_start = bc.find_pref_col(h172, r'^総計（1～\d+）') or bc.require_pref_col(h172, r'^合計（1～\d+）', f'{y} 地方債合計')
+        col_bond = bc.require_pref_col(h172, r'差引現在高', f'{y} 地方債差引現在高', start_col=col_bond_start)
+        a11, a13, a132 = r11[code], r13[code], r132[code]
+        z_idx = bc.num(a13[11], dash_as_zero=False)
+        out[y] = {
+            'keijo': bc.num(a13[8], dash_as_zero=False),
+            'jinkenhi': None,
+            'kosaihi': None,
+            'zaiseiryoku': round(z_idx, 2) if z_idx is not None else None,
+            'akaji': bc.num(a13[12], dash_as_zero=True),
+            'renketsu': bc.num(a13[13], dash_as_zero=True),
+            'jisshitsu_kosai': bc.num(a13[14], dash_as_zero=False),
+            'shorai_futan': bc.num(a13[15], dash_as_zero=True),
+            'ssk': bc.num(a13[5], dash_as_zero=False),
+            'saishutsu': bc.num(a11[2], dash_as_zero=False),
+            'kikin_zaicho': bc.num(a132[6]),
+            'kikin_total': bc.num(a132[42]),
+            'chihosai': bc.num(r172[code][col_bond]),
+        }
+        print(y, out[y])
+    (ROOT / 'data' / 'choki.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+    embed('choki-data', 'KM_CHOKI', out)
+    print(f'都道府県版 data/choki.json（{len(out) - 1}年度分）と index.html を更新しました。')
+
+
 def main():
     cfg = load_config()
     muni = cfg['municipality']
     if muni.get('category') == 'prefecture' or muni.get('type') in ('都', '道', '府', '県'):
-        raise SystemExit('都道府県は総務省「市町村別決算状況調」の対象外です（市区町村向け）。')
+        main_prefecture(cfg)
+        return
     code = str(muni['code'])
     name = muni['name']
     is_town = muni.get('category') == 'town' or muni.get('type') in ('町', '村')

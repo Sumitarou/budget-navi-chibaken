@@ -36,7 +36,7 @@ SAMPLE_RUIJI_CRITERIA = [
     '財政力指数と人口の推移が近い',
 ]
 SAMPLE_TAX_NOTE = '一般市（3級地）の標準税率（所得割6％・調整控除3％・均等割3,000円）を例にしています。'
-ALLOWED_CATEGORIES = ('city', 'designated', 'town', 'ward')
+ALLOWED_CATEGORIES = ('city', 'designated', 'town', 'ward', 'prefecture')
 ALLOWED_PROJECTS_MODES = ('all', 'excerpt', 'none')
 ALLOWED_FEATURES = {'hojo', 'zeikin', 'kinrin', 'ruiji', 'kikin', 'kenCompare', 'choki', 'gikai', 'prevKessan'}
 KYUCHI_TABLE = {1: (350000, 210000), 2: (315000, 189000), 3: (280000, 168000)}
@@ -122,6 +122,8 @@ def expected_category_from_code(code):
     """6 桁の全国地方公共団体コードから想定される category を返す（サンプル 99xxxx は None）。"""
     if not re.fullmatch(r'\d{6}', code) or code.startswith('99'):
         return None
+    if code[2:5] == '000':
+        return 'prefecture'
     pref, kind = code[:2], code[2]
     if pref == '13' and kind == '1':
         return 'ward'
@@ -140,34 +142,71 @@ def code_errors(code):
         return [f'団体コード "{code}" は 6 桁の数字ではありません（5 桁の場合は末尾に検査数字を付けた 6 桁にしてください）']
     if code.startswith('99'):
         return []
-    if code[2:5] == '000':
-        return [f'団体コード {code} は都道府県コード（対象外）です。市区町村の 6 桁コードを指定してください']
     return [] if valid_muni_code(code) else [f'団体コード {code} の検査数字（6 桁目）が正しくありません']
 
 
 def wording_errors(cfg):
-    """自治体の種類（市・町・村・区）や都道府県と、画面に出る呼称の食い違いを返す。"""
+    """自治体の種類（都道府県・市・町・村・区）と、画面に出る呼称の食い違いを返す。"""
     muni, tax, cmp_cfg = cfg['municipality'], cfg.get('tax', {}), cfg.get('compare', {})
     feat = cfg.get('features', {})
     errs = []
+    mcat = muni.get('category')
     mtype = str(muni.get('type', ''))
-    allowed = {'city': ('市',), 'designated': ('市',), 'town': ('町', '村'), 'ward': ('区',)}.get(muni.get('category'), ())
+    allowed = {'city': ('市',), 'designated': ('市',), 'town': ('町', '村'), 'ward': ('区',), 'prefecture': ('都', '道', '府', '県')}.get(mcat, ())
     if mtype not in allowed:
-        return [f'municipality.type "{mtype}" が category="{muni.get("category")}" と合いません']
+        return [f'municipality.type "{mtype}" が category="{mcat}" と合いません']
     if not str(muni.get('name', '')).endswith(mtype):
         errs.append(f'municipality.name "{muni.get("name")}" が「{mtype}」で終わっていません')
 
     def wrong_kind(text, ok_kinds):
-        # 「市町村」「市区町村」「市町」「区分」は総称・一般語なので判定から外す
-        t = re.sub(r'市区町村|市町村|市町|区分', '', str(text or ''))
-        return any(k in t for k in '市町村区' if k not in ok_kinds)
+        # 自治体名（「京都府」等）と総称・一般語は判定から外す
+        t = str(text or '')
+        if muni.get('name'):
+            t = t.replace(str(muni['name']), '')
+        t = re.sub(r'市区町村|市町村|市町|都道府県|区分', '', t)
+        pool = '市町村区都道府県' if mcat == 'prefecture' else '市町村区'
+        return any(k in t for k in pool if k not in ok_kinds)
 
     targets = [(f'municipality.{k}', muni.get(k), mtype) for k in ('residentTerm', 'taxName', 'bondName')]
     if feat.get('zeikin', True):
         targets.append(('tax.taxName', tax.get('taxName'), mtype))
     if feat.get('ruiji', True):
-        kinds = '町村' if mtype in '町村' else mtype
+        kinds = '町村' if mtype in '町村' else ('都道府県' if mcat == 'prefecture' else mtype)
         targets += [(f'compare.{k}', cmp_cfg.get(k), kinds) for k in ('ruijiTabLabel', 'ruijiTitle')]
+    if mcat == 'prefecture':
+        def wrong_pref_cmp(text):
+            t = re.sub(r'政令指定都市|政令市|中核市|施行時特例市|特例市|大都市|都市部|都市|地区|区域|区分|市区町村|市町村', '', str(text or ''))
+            return bool(re.search(r'市町|[市町村区]', t))
+
+        def wrong_pref_num_muni(text):
+            t = re.sub(r'(?:政令指定都市|政令市)\s*[0-9０-９]+\s*市', '', str(text or ''))
+            return bool(re.search(r'[0-9０-９]+\s*(?:市区町村|市町村|市町|[市町村区])', t))
+
+        if feat.get('kinrin', True):
+            if not str(cmp_cfg.get('kinrinTitle') or '').strip():
+                errs.append('compare.kinrinTitle が未設定です（例：近隣の県と比べる）')
+            for k in ('kinrinTitle', 'kinrinWho'):
+                val = str(cmp_cfg.get(k) or '')
+                if wrong_pref_cmp(val):
+                    errs.append(f'compare.{k} "{val}" に市町村向けの表現が残っています')
+            if wrong_pref_num_muni(cmp_cfg.get('kinrinLead')):
+                errs.append(f'compare.kinrinLead "{cmp_cfg.get("kinrinLead")}" に市町村向けの表現が残っています')
+            if feat.get('kenCompare', True):
+                kt = str(cmp_cfg.get('kenTitle') or '')
+                if wrong_pref_cmp(kt):
+                    errs.append(f'compare.kenTitle "{kt}" に市町村向けの表現が残っています')
+                kn = str(cmp_cfg.get('kenNote') or '')
+                if '市だけで並べました' in kn:
+                    errs.append(f'compare.kenNote "{kn}" に市町村向けのサンプル文が残っています')
+        if feat.get('ruiji', True):
+            for k in ('ruijiLead', 'ruijiWho'):
+                val = str(cmp_cfg.get(k) or '')
+                if wrong_pref_num_muni(val):
+                    errs.append(f'compare.{k} "{val}" に市町村向けの表現が残っています')
+        if feat.get('zeikin', True):
+            pt = str(tax.get('prefTaxName') or '').strip()
+            if not pt or re.search(r'[都道府県]民税', pt):
+                errs.append(f'都道府県版の tax.prefTaxName（"{pt}"）には市町村側の住民税名（例：市町村民税）を設定してください')
     for path, text, kinds in targets:
         if not str(text or '').strip():
             errs.append(f'{path} が未設定です')
@@ -178,14 +217,20 @@ def wording_errors(cfg):
     if pref[-1:] not in ('都', '道', '府', '県'):
         errs.append(f'municipality.prefecture "{pref}" は都道府県名を省略せずに書いてください')
     else:
-        names = [('municipality.prefectureShort', muni.get('prefectureShort')), ('municipality.prefGrantName', muni.get('prefGrantName'))]
-        if feat.get('zeikin', True):
-            names.append(('tax.prefTaxName', tax.get('prefTaxName')))
+        names = [('municipality.prefectureShort', muni.get('prefectureShort'))]
+        if mcat != 'prefecture':
+            names.append(('municipality.prefGrantName', muni.get('prefGrantName')))
+            if feat.get('zeikin', True):
+                names.append(('tax.prefTaxName', tax.get('prefTaxName')))
         errs += [f'{path} "{v}" が「{pref}」と合いません' for path, v in names if not str(v or '').startswith(pref[-1])]
 
     # C2: 比較文言に書かれた団体数と kinrinCodes / ruijiCodes の件数を照合（全角数字・「2市3町」合算・「20市のうち5市」対応）
     zen2han = str.maketrans('０１２３４５６７８９', '0123456789')
-    unit_pat = r'(?:市町村|市区町村|市町|自治体|団体|市|町|村|区)'
+    unit_pat = (
+        r'(?:都道府県|自治体|団体|都|道|府|県)'
+        if mcat == 'prefecture'
+        else r'(?:市町村|市区町村|市町|自治体|団体|市|町|村|区)'
+    )
     phrase_pat = re.compile(rf'(?:\d+\s*{unit_pat}\s*)+')
     num_pat = re.compile(rf'(\d+)\s*{unit_pat}')
     for feat_key, codes_key, fields in (
@@ -197,8 +242,9 @@ def wording_errors(cfg):
         n_codes = len(cmp_cfg.get(codes_key, {}) or {})
         for fk in fields:
             txt = str(cmp_cfg.get(fk) or '').translate(zen2han)
-            # 「20市のうち」「（20市）のうち」「全国の110団体中」「福岡県の29市」などの母数表記は対象外にする
-            cleaned = re.sub(rf'\d+\s*{unit_pat}\s*[）)]?\s*(?:のうち|中)', '', txt)
+            # 「20市のうち」「（20市）のうち」「全国の110団体中」「福岡県の29市」「全国47都道府県」などの母数表記は対象外にする
+            cleaned = re.sub(r'(?:全国\s*)?47\s*都道府県', '', txt)
+            cleaned = re.sub(rf'\d+\s*{unit_pat}\s*[）)]?\s*(?:のうち|中)', '', cleaned)
             cleaned = re.sub(rf'[^\s、。]*[都道府県]の\d+\s*{unit_pat}', '', cleaned)
             for m in phrase_pat.finditer(cleaned):
                 total_in_phrase = sum(int(x) for x in num_pat.findall(m.group(0)))
@@ -271,7 +317,7 @@ def compare_sync_errors(cmp_, cmp_cfg, muni, feat):
     if feat.get('ruiji', True) or feat.get('kikin', True):
         cfg_grp = str(cmp_cfg.get('ruijiGroup') or '').strip()
         if not cfg_grp:
-            errs.append('compare.ruijiGroup が未設定です（類似団体区分を設定してください）')
+            errs.append('compare.ruijiGroup が未設定です（類似団体区分または都道府県グループを設定してください）')
         elif cmp_.get('group') != cfg_grp:
             errs.append(f'ruijiGroup が不一致（compare.json="{cmp_.get("group")}" / config="{cfg_grp}"）')
         if not (cmp_.get('group_total') or 0):
@@ -297,12 +343,15 @@ def compare_sync_errors(cmp_, cmp_cfg, muni, feat):
     for code, nm in expected_names.items():
         if names.get(code) != nm:
             errs.append(f'比較先の表示名が不一致（{code}: compare.json="{names.get(code)}" / config="{nm}"）')
-    if feat.get('kinrin', True) and feat.get('kenCompare', True) and muni.get('category') in ('city', 'designated'):
-        if not cmp_.get('ken'):
-            if not str(muni.get('prefCode') or '').strip():
+    if feat.get('kinrin', True) and feat.get('kenCompare', True) and muni.get('category') in ('city', 'designated', 'prefecture'):
+        ken_data = cmp_.get('ken')
+        if not ken_data:
+            if muni.get('category') in ('city', 'designated') and not str(muni.get('prefCode') or '').strip():
                 errs.append('features.kenCompare が ON ですが municipality.prefCode が未設定のためランキングデータ（ken）がありません（prefCode を設定して build_compare.py を再実行してください）')
             else:
                 errs.append('features.kenCompare が ON ですが compare.json にランキングデータ（ken）がありません（build_compare.py を再実行してください）')
+        elif muni.get('category') == 'prefecture' and len(ken_data) != 47:
+            errs.append(f'都道府県版のランキングデータ（ken）が 47 件ではありません（現在: {len(ken_data)}件。build_compare.py を再実行してください）')
     if (feat.get('ruiji', True) or feat.get('kikin', True)) and (cmp_.get('group_selected') or 0) > 1:
         if not cmp_.get('median') or not cmp_.get('rank'):
             errs.append('compare.json に中央値（median）または順位（rank）がありません（build_compare.py を再実行してください）')
@@ -490,8 +539,6 @@ def main():
     mname = str(muni.get('name') or '')
     mcode = str(muni.get('code') or '')
     mcat = muni.get('category', '')
-    if mcat == 'prefecture' or muni.get('type') in ('都', '道', '府', '県'):
-        raise SystemExit('都道府県はこのテンプレートの当面の対象外です（市区町村向け）。')
     if projects_mode not in ALLOWED_PROJECTS_MODES:
         raise SystemExit(f'projectsMode "{projects_mode}" は無効です（許可値: {", ".join(ALLOWED_PROJECTS_MODES)}）。')
     bad_feat = [k for k, v in feat.items() if k not in ALLOWED_FEATURES or not isinstance(v, bool)]
@@ -668,6 +715,18 @@ def main():
         bad_src_urls = [s.get('label', '?') for s in active_srcs if s.get('url') and not re.match(r'https://[^\s/]+', str(s.get('url')))]
         if bad_src_urls:
             cfg_bad.append(f'sources の url が https:// で始まらない（{"、".join(bad_src_urls[:3])}）')
+        if mcat == 'prefecture':
+            muni_stat_srcs = [
+                str(s.get('label', ''))
+                for s in active_srcs
+                if any(w in str(s.get('label', '')) for w in ('市町村別決算状況調', '市町村決算カード', '類似団体別市町村財政指数表'))
+            ]
+            if muni_stat_srcs:
+                cfg_bad.append(f'都道府県版の sources に市町村向けの統計名が残っています（{"、".join(muni_stat_srcs[:3])}）')
+            if use_cmp and not any('都道府県決算状況調' in str(s.get('label', '')) for s in active_srcs):
+                cfg_bad.append('都道府県版で比較・基金タブが ON のときは sources に「都道府県決算状況調」の出典を記載してください')
+            if use_cmp and not any('都道府県財政指数表' in str(s.get('label', '')) for s in active_srcs):
+                cfg_bad.append('都道府県版で比較・基金タブが ON のときは sources に「都道府県財政指数表」の出典を記載してください')
         if str(theme.get('primary', '')).lower() == SAMPLE_PRIMARY_COLOR:
             cfg_bad.append('theme.primary がテンプレート既定色のまま')
         cr_accent = contrast_ratio(theme.get('primaryAccent', ''), '#ffffff')
@@ -692,12 +751,31 @@ def main():
                 cfg_bad.append(f'theme の財源色どうしが近すぎて区別しにくい（{"、".join(close_pairs)}）')
         cfg_bad.extend(url_errors(site, cmp_cfg, feat))
         cfg_bad.extend(og_image_errors(site))
+        if feat.get('kinrin', True):
+            if '町は市とは人口規模や国の区分が異なります。産業構造や広域連携の違いによって1人あたりの金額は大きく変わります。' in str(cmp_cfg.get('kinrinDisclaimer', '')):
+                cfg_bad.append('compare.kinrinDisclaimer がサンプル文のまま')
         if feat.get('ruiji', True):
             if cmp_cfg.get('ruijiGroupDesc') == SAMPLE_RUIJI_DESC:
                 cfg_bad.append('compare.ruijiGroupDesc がサンプル文のまま')
-            criteria = cmp_cfg.get('ruijiCriteria') or []
-            if criteria == SAMPLE_RUIJI_CRITERIA or any('おおむね4万〜6万人' in str(x) for x in criteria):
+            criteria = cmp_cfg.get('ruijiCriteria')
+            if criteria is not None and (not isinstance(criteria, list) or not all(isinstance(x, str) for x in criteria)):
+                cfg_bad.append('compare.ruijiCriteria は文字列の配列（[...]）で書いてください')
+            elif criteria == SAMPLE_RUIJI_CRITERIA or (isinstance(criteria, list) and any('おおむね4万〜6万人' in x for x in criteria)):
                 cfg_bad.append('compare.ruijiCriteria がサンプル文のまま')
+            rnote = str(cmp_cfg.get('ruijiNote') or '')
+            if mcat == 'prefecture' and rnote:
+                if '類似団体' in rnote:
+                    cfg_bad.append('compare.ruijiNote に市区町村向けの「類似団体」が残っています')
+                rgrp = str(cmp_cfg.get('ruijiGroup') or '')
+                if rgrp:
+                    other_grps = [
+                        m.group(1) for m in re.finditer(r'(?<![A-Za-z0-9])(B1|B2|C|D|E|F)(?=グループ|区分|の中央値)', rnote)
+                        if m.group(1) != rgrp
+                    ]
+                    if other_grps:
+                        print(f'WARN  compare.ruijiNote に自県（{rgrp}）と異なるグループ名（{"・".join(sorted(set(other_grps)))}）が含まれています（意図した補足でなければ確認してください）', file=sys.stderr)
+                if mcode == '130001' and '中央値' in rnote:
+                    print('WARN  東京都（1団体のみのFグループ）の compare.ruijiNote に「中央値」の記載があります（画面に中央値は出ないため、意図した説明か確認してください）', file=sys.stderr)
             hikaku_p = ROOT / 'docs' / 'hikaku.md'
             if hikaku_p.is_file():
                 htxt = hikaku_p.read_text(encoding='utf-8', errors='ignore')
@@ -732,26 +810,53 @@ def main():
         ]
         if 1 <= pref_idx <= 47:
             exp_pref = pref_list[pref_idx - 1]
-            if str(muni.get('prefecture') or '').strip() != exp_pref:
-                cat_errs.append(f'団体コード {mcode} の都道府県は「{exp_pref}」ですが prefecture="{muni.get("prefecture")}" になっています')
+            if mcat == 'prefecture' and exp_pref != mname:
+                cat_errs.append(f'都道府県コード {mcode} は「{exp_pref}」ですが municipality.name が「{mname}」になっています')
+            elif muni.get('prefecture') and muni.get('prefecture') != exp_pref:
+                cat_errs.append(f'団体コード {mcode} の都道府県は「{exp_pref}」ですが municipality.prefecture が「{muni.get("prefecture")}」になっています')
     if feat.get('zeikin', True) and mcat in ALLOWED_CATEGORIES:
         if tax.get('rate') is None or tax.get('adjustmentRate') is None:
-            cat_errs.append('tax.rate と tax.adjustmentRate は省略せず数値で明記してください（一般市町村・特別区: 0.06 / 0.03、政令市: 0.08 / 0.04）')
-        else:
-            rate = to_rate(tax, 'rate', None)
-            adj = to_rate(tax, 'adjustmentRate', None)
-            if rate is None or adj is None:
-                cat_errs.append('tax.rate / tax.adjustmentRate は 0.06 のような数値で書いてください（"6%" は不可）')
-            elif mcat == 'designated':
-                if not (0.075 <= rate <= 0.09):
-                    cat_errs.append(f'政令指定都市の所得割率が想定外（{round(rate * 1000) / 10}%、標準 8%）')
-                if not (0.035 <= adj <= 0.045):
-                    cat_errs.append(f'政令指定都市の調整控除率が想定外（{round(adj * 1000) / 10}%、標準 4%）')
+            cat_errs.append('tax.rate と tax.adjustmentRate は省略せず数値で明記してください（例：一般市 0.06 / 0.03、政令市 0.08 / 0.04、都道府県 0.04 / 0.02）')
+        rate = to_rate(tax, 'rate', None)
+        adj = to_rate(tax, 'adjustmentRate', None)
+        if tax.get('rate') is not None and tax.get('adjustmentRate') is not None and (rate is None or adj is None):
+            cat_errs.append('tax.rate / tax.adjustmentRate は 0.06 のような数値で書いてください（"6%" は不可）')
+        elif rate is None or adj is None:
+            pass
+        elif mcat == 'prefecture':
+            if not (0.035 <= rate <= 0.045):
+                cat_errs.append(f'都道府県の所得割率が想定外（{round(rate * 1000) / 10}%、標準 4%）')
+            if not (0.015 <= adj <= 0.025):
+                cat_errs.append(f'都道府県の調整控除率が想定外（{round(adj * 1000) / 10}%、標準 2%）')
+            # 政令指定都市を抱える15道府県（北海道・宮城・埼玉・千葉・神奈川・新潟・静岡・愛知・京都・大阪・兵庫・岡山・広島・福岡・熊本）
+            prefs_with_desig = {'01', '04', '11', '12', '14', '15', '22', '23', '26', '27', '28', '33', '34', '40', '43'}
+            if mcode[:2] in prefs_with_desig:
+                if tax.get('designatedCityRate') is None or tax.get('designatedCityAdjustmentRate') is None:
+                    cat_errs.append('政令指定都市を抱える道府県では tax.designatedCityRate（0.02）と tax.designatedCityAdjustmentRate（0.01）の設定が必須です')
             else:
-                if not (0.055 <= rate <= 0.065):
-                    cat_errs.append(f'一般市町村・特別区の所得割率が想定外（{round(rate * 1000) / 10}%、標準 6%）')
-                if not (0.025 <= adj <= 0.035):
-                    cat_errs.append(f'一般市町村・特別区の調整控除率が想定外（{round(adj * 1000) / 10}%、標準 3%）')
+                if tax.get('designatedCityRate') is not None or tax.get('designatedCityAdjustmentRate') is not None:
+                    cat_errs.append('政令指定都市のない都府県では tax.designatedCityRate / designatedCityAdjustmentRate を設定しないでください')
+            if tax.get('designatedCityRate') is not None:
+                dr = to_rate(tax, 'designatedCityRate', 0.02)
+                if dr is None or not (0.015 <= dr <= 0.025):
+                    cat_errs.append(f'政令市在住者向けの都道府県所得割率が想定外（{tax.get("designatedCityRate")!r}、標準 2%）')
+            if tax.get('designatedCityAdjustmentRate') is not None:
+                da = to_rate(tax, 'designatedCityAdjustmentRate', 0.01)
+                if da is None or not (0.005 <= da <= 0.015):
+                    cat_errs.append(f'政令市在住者向けの都道府県調整控除率が想定外（{tax.get("designatedCityAdjustmentRate")!r}、標準 1%）')
+            pc = tax.get('perCapita')
+            if isinstance(pc, (int, float)) and not isinstance(pc, bool) and not (500 <= pc <= 2500):
+                cat_errs.append(f'都道府県の均等割（tax.perCapita={pc}円）が想定外です（標準 1,000円・超過課税込みでも 500〜2,500円。市町村の 3,000円のままになっていないか確認してください）')
+        elif mcat == 'designated':
+            if not (0.075 <= rate <= 0.09):
+                cat_errs.append(f'政令指定都市の所得割率が想定外（{round(rate * 1000) / 10}%、標準 8%）')
+            if not (0.035 <= adj <= 0.045):
+                cat_errs.append(f'政令指定都市の調整控除率が想定外（{round(adj * 1000) / 10}%、標準 4%）')
+        else:
+            if not (0.055 <= rate <= 0.065):
+                cat_errs.append(f'一般市町村・特別区の所得割率が想定外（{round(rate * 1000) / 10}%、標準 6%）')
+            if not (0.025 <= adj <= 0.035):
+                cat_errs.append(f'一般市町村・特別区の調整控除率が想定外（{round(adj * 1000) / 10}%、標準 3%）')
         kyuchi = tax.get('kyuchi')
         if isinstance(kyuchi, bool) or kyuchi not in KYUCHI_TABLE:
             cat_errs.append(f'tax.kyuchi（級地）は 1・2・3 のいずれかを整数で指定してください（現在: {kyuchi!r}）')
@@ -768,7 +873,25 @@ def main():
                 tv = tax[tk]
                 if not isinstance(tv, (int, float)) or isinstance(tv, bool) or not (lo <= tv <= hi):
                     cat_errs.append(f'tax.{tk} は {lo}〜{hi}{unit} の数値で書いてください（現在: {tv!r}）')
-    # W6 & W2: 必須表示項目・fiscalYear / fiscalYearShort・ruijiCriteria 型・R9 税制改正チェック
+        if tax.get('excludeKan') is not None:
+            ex_list = tax.get('excludeKan')
+            ek_names = {r['kan'] for r in ek}
+            if not isinstance(ex_list, list) or not all(isinstance(x, str) for x in ex_list):
+                cat_errs.append('tax.excludeKan は款名の文字列配列で書いてください')
+            else:
+                unknown_ex = [x for x in ex_list if x not in ek_names]
+                if unknown_ex:
+                    cat_errs.append(f'tax.excludeKan に exp_kan.json に存在しない款名があります（{"、".join(unknown_ex)}）')
+    kikin_th = (cfg.get('kikin') or {}).get('thresholds')
+    if kikin_th is not None:
+        if not isinstance(kikin_th, dict):
+            cat_errs.append('kikin.thresholds はオブジェクト（辞書）で書いてください')
+        else:
+            for tk in ('akaji', 'renketsu', 'akajiSaisei', 'renketsuSaisei'):
+                tv = kikin_th.get(tk)
+                if tv is not None and (not isinstance(tv, (int, float)) or isinstance(tv, bool) or not (0 < tv <= 100)):
+                    cat_errs.append(f'kikin.thresholds.{tk} は 0〜100 の数値で書いてください（"5.59%" ではなく 5.59。現在: {tv!r}）')
+    # W6 & W2: 必須表示項目・fiscalYear / fiscalYearShort・ruijiCriteria 型チェック
     if not str(site.get('name') or '').strip():
         cat_errs.append('site.name が未設定です')
     if not fy.strip():
@@ -843,6 +966,9 @@ def main():
             'site.config.json の kanDescriptions に説明を追記してください（短い説明を分ける場合は kanShortDescriptions も設定可）',
             file=sys.stderr,
         )
+    if mcat == 'prefecture' and feat.get('zeikin', True) and tax.get('excludeKan') is None:
+        if not any(r.get('kan') == '諸支出金' for r in ek):
+            print('WARN  都道府県版で exp_kan.json に「諸支出金」がありません。市町村への税交付金・清算金に相当する款がある場合は tax.excludeKan に指定してください（無ければ []）', file=sys.stderr)
     if feat.get('zeikin', True) and tax.get('incomeYearLabel'):
         inc_ad = parse_fiscal_year_ad(tax.get('incomeYearLabel'))
         if fy_ad and inc_ad and (fy_ad - inc_ad != 1):
@@ -1029,8 +1155,11 @@ def main():
 
     allowed_rev_groups = {
         tax_name, '特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金',
-        '譲与税・各種交付金', '国庫支出金', pref_grant, bond_name, '基金の取り崩しなど', 'その他の収入',
+        '地方消費税清算金', '利子割清算金',
+        '譲与税・各種交付金', '国庫支出金', bond_name, '基金の取り崩しなど', 'その他の収入',
     }
+    if mcat != 'prefecture' and pref_grant:
+        allowed_rev_groups.add(pref_grant)
     unknown_groups = sorted({r.get('group', '') for r in rk if r.get('amount', 0) > 0 and r.get('group') not in allowed_rev_groups})
     add(
         g,
@@ -1052,7 +1181,7 @@ def main():
     tax_to_o = max(0, min(tax_in, tax_to_other))
     tax_to_g = tax_in - tax_to_o
     kokko = rg['国庫支出金']
-    ken_amt = rg[pref_grant]
+    ken_amt = 0 if mcat == 'prefecture' else rg[pref_grant]
     koufu = rg['譲与税・各種交付金']
     koufu_to_k = max(0, min(koufu, koufu_to_kenkoku, kenkoku_out))
     kokko_to_k = min(kokko, kenkoku_out - koufu_to_k)
@@ -1076,7 +1205,7 @@ def main():
     kuri_to_o = max(0, rg['基金の取り崩しなど'] - kuri_to_g)
     base_to_g = (
         tax_to_g + rg['特別区交付金'] + rg['特別区財政調整交付金'] + rg['地方交付税']
-        + rg['地方消費税交付金'] + (koufu - koufu_to_k)
+        + rg['地方消費税交付金'] + rg['地方消費税清算金'] + rg['利子割清算金'] + (koufu - koufu_to_k)
         + kokko_to_g + ken_to_g + bond_to_g + kuri_to_g
     )
     other_in = rg['その他の収入']
@@ -1222,7 +1351,8 @@ def main():
         if not ys:
             add('決算の比較（総務省 市町村別決算状況調）', 'data/compare.json に比較対象年度（years）が含まれている', False, 1, 'years が空です。build_compare.py を再実行してください')
         else:
-            g = f'決算の比較（総務省 市町村別決算状況調 {ys[0]}〜{ys[-1]}）'
+            stat_name = '都道府県決算状況調' if mcat == 'prefecture' else '市町村別決算状況調'
+            g = f'決算の比較（総務省 {stat_name} {ys[0]}〜{ys[-1]}）'
             tg = list(cmp_['names'])
             n, ok_cnt = 0, 0
             for c in tg:
@@ -1264,12 +1394,13 @@ def main():
                     choki_n,
                     f'{choki_n}/{choki_n} 一致' if not choki_errs else '、'.join(choki_errs[:5]),
                 )
+            card_name = '都道府県決算カード' if mcat == 'prefecture' else '市町村決算カード'
             if card and me_code in cmp_.get('series', {}):
                 card_code = str(card.get('_meta', {}).get('code') or '')
                 if card_code and card_code != mcode:
                     add(
                         g,
-                        f'{mname}の値が、別の資料（総務省「市町村決算カード」）の値と一致',
+                        f'{mname}の値が、別の資料（総務省「{card_name}」）の値と一致',
                         False,
                         1,
                         f'参照ファイル（tools/ref/kessan_card.json）が別自治体（code={card_code}）のものです。自地域の値に差し替えるか削除してください',
@@ -1318,7 +1449,7 @@ def main():
                     ign_txt = f'（除外{len(ignored_notes)}件：{"、".join(ignored_notes[:5])}）' if ignored_notes else ''
                     add(
                         g,
-                        f'{mname}の値が、別の資料（総務省「市町村決算カード」）の値と一致',
+                        f'{mname}の値が、別の資料（総務省「{card_name}」）の値と一致',
                         n > 0 and ok_cnt == n,
                         n,
                         ('対象年度が一致しません（0件）' if n == 0 else f'{ok_cnt}/{n}（{len(pairs)}項目×{matched_years}年度）{ign_txt}')

@@ -342,7 +342,7 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
   <section id="flow" data-section="flow" role="tabpanel" aria-labelledby="tab-flow">
     <div class="km-stats">
       <div class="km-card km-stat"><div class="k">一般会計 当初予算</div><div class="v"><span data-draw="s-total2" data-source="c_summary" data-field="total_yen">—</span></div><div class="s">前年度比 <span data-draw="s-diff2" data-source="c_summary" data-field="diff_signed_yen">—</span></div></div>
-      <div class="km-card km-stat"><div class="k">うち 一般財源（使い道が自由なお金）</div><div class="v"><span data-draw="s-ippan" data-source="c_summary" data-field="ippan_yen">—</span></div><div class="s">予算全体の <span data-draw="s-ippanpct" data-source="c_summary" data-field="ippan_pct">—</span>%</div></div>
+      <div class="km-card km-stat"><div class="k" id="ippan-card-label">うち 一般財源（使い道が自由なお金）</div><div class="v"><span data-draw="s-ippan" data-source="c_summary" data-field="ippan_yen">—</span></div><div class="s">予算全体の <span data-draw="s-ippanpct" data-source="c_summary" data-field="ippan_pct">—</span>%<span data-draw="s-ippannote" data-source="c_summary" data-field="ippan_note"></span></div></div>
       <div class="km-card km-stat"><div class="k"><span data-cfg="municipality.residentTerm">市民</span>1人あたりの予算</div><div class="v"><span data-draw="s-pc" data-source="c_summary" data-field="per_capita_man">—</span><small>万円</small></div><div class="s">人口 <span data-draw="s-pop" data-source="c_summary" data-field="population">—</span>人（<span data-draw="s-popdate" data-source="c_summary" data-field="pop_date">—</span>）</div></div>
       <div class="km-card km-stat"><div class="k"><span data-cfg="municipality.residentTerm">市民</span>1人あたりの<span data-cfg="municipality.taxName">市税</span></div><div class="v"><span data-draw="s-tpc" data-source="c_summary" data-field="tax_per_capita_man">—</span><small>万円</small></div><div class="s"><span data-cfg="municipality.taxName">市税</span> <span data-draw="s-tax" data-source="c_summary" data-field="tax_yen">—</span></div></div>
     </div>
@@ -354,8 +354,8 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
         <p class="km-swipe">図は横にスクロールできます →</p>
         <div class="km-scroll" role="region" tabindex="0" aria-label="サンキー図の横スクロール領域"><div class="km-sankey" data-draw="sankey" data-source="c_flows">—</div></div>
         <div class="km-legend">
-          <span><span class="sw" data-draw="sw0">—</span>一般財源（使い道が自由）</span>
-          <span><span class="sw" data-draw="sw1">—</span>国・<span data-cfg="municipality.prefectureShort">県</span>の補助金など（使い道が決まっている）</span>
+          <span><span class="sw" data-draw="sw0">—</span><span id="legend-g">一般財源（使い道が自由）</span></span>
+          <span><span class="sw" data-draw="sw1">—</span><span id="legend-k">国・<span data-cfg="municipality.prefectureShort">県</span>の補助金など</span>（使い道が決まっている）</span>
           <span><span class="sw" data-draw="sw2">—</span><span data-cfg="municipality.bondName">市債</span>（借金）</span>
           <span><span class="sw" data-draw="sw3">—</span>その他の特定財源（基金・使用料・貸付金の戻りなど）</span>
           <span><span class="dash"></span>点線の縁は、差額から推計した流れ</span>
@@ -447,7 +447,7 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
   <section id="kinrin" data-section="kinrin" data-feature="kinrin" role="tabpanel" aria-labelledby="tab-kinrin" hidden>
     <div class="km-head">
       <h1 data-cfg="compare.kinrinTitle">近隣の市町と比べる</h1>
-      <p class="km-meta">総務省「市町村別決算状況調」（決算・普通会計）から作成</p>
+      <p class="km-meta" data-stat-meta>総務省「市町村別決算状況調」（決算・普通会計）から作成</p>
       <p class="km-lead" data-cfg="compare.kinrinLead"></p>
       <div class="km-disclaimer" id="kinrin-disc"><strong>読むときの注意</strong>　<span data-cfg="compare.kinrinDisclaimer"></span></div>
     </div>
@@ -457,7 +457,7 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
   <section id="ruiji" data-section="ruiji" data-feature="ruiji" role="tabpanel" aria-labelledby="tab-ruiji" hidden>
     <div class="km-head">
       <h1 data-cfg="compare.ruijiTitle">似た市と比べる</h1>
-      <p class="km-meta">総務省「市町村別決算状況調」（決算・普通会計）から作成</p>
+      <p class="km-meta" data-stat-meta>総務省「市町村別決算状況調」（決算・普通会計）から作成</p>
       <p class="km-lead" data-cfg="compare.ruijiLead"></p>
     </div>
     <div class="km-cmp" data-draw="cmp-ruiji">—</div>
@@ -466,7 +466,7 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
   <section id="kikin" data-section="kikin" data-feature="kikin" role="tabpanel" aria-labelledby="tab-kikin" hidden>
     <div class="km-head">
       <h1><span data-cfg="municipality.type">市</span>の貯金と、財政の健康診断</h1>
-      <p class="km-meta">総務省「市町村別決算状況調」（決算・普通会計）、<span data-cfg="municipality.budgetSourceLabel"></span>から作成</p>
+      <p class="km-meta" data-stat-meta-kikin>総務省「市町村別決算状況調」（決算・普通会計）、<span data-cfg="municipality.budgetSourceLabel"></span>から作成</p>
       <p class="km-lead" data-draw="kikin-lead"></p>
       <div class="km-disclaimer"><strong>読むときの注意</strong>　決算の数字は「普通会計」（一般会計に一部の特別会計を合わせ、全国で比べられるように組み直したもの）で、一般会計当初予算とは範囲が少し違います。指標の大小だけで財政の良し悪しが決まるものではありません。</div>
     </div>
@@ -519,7 +519,7 @@ if (PMODE === 'none') {
 document.querySelectorAll('[data-feature]').forEach((el) => {
   if (F[el.dataset.feature] === false) el.hidden = true;
 });
-if (!CMP_CFG.kinrinDisclaimer && M.category !== 'designated' && M.category !== 'ward') {
+if (!CMP_CFG.kinrinDisclaimer && !['designated', 'ward', 'prefecture'].includes(M.category)) {
   const kd = document.getElementById('kinrin-disc');
   if (kd) kd.hidden = true;
 } else if (M.category === 'designated') {
@@ -532,23 +532,45 @@ if (!CMP_CFG.kinrinDisclaimer && M.category !== 'designated' && M.category !== '
   if (kdSpan && !kdSpan.textContent.includes('特別区')) {
     kdSpan.textContent = (kdSpan.textContent ? kdSpan.textContent + ' ' : '') + '特別区（東京23区）は消防・上下水道・固定資産税などを東京都が担っているため、一般市と比べて1人あたりの歳出・地方税・職員数が大きく異なります。';
   }
+} else if (M.category === 'prefecture') {
+  const kdSpan = document.querySelector('#kinrin-disc [data-cfg="compare.kinrinDisclaimer"]');
+  if (kdSpan && !/政令指定都市|政令市/.test(kdSpan.textContent)) {
+    kdSpan.textContent = (kdSpan.textContent ? kdSpan.textContent + ' ' : '') + '政令指定都市を抱える道府県では、県費負担教職員の給与や一部事務を政令市が担うため、1人あたりの歳出・教育費などが小さく出る傾向があります。';
+  }
 }
 
 window.km = window.km || {};
 const km = window.km;
-const prefGrant = M.prefGrantName || '県支出金';
+const isPref = M.category === 'prefecture';
+const prefGrant = isPref ? '' : (M.prefGrantName || '県支出金');
 const taxName = M.taxName || '市税';
 const bondName = M.bondName || '市債';
 const prefShort = M.prefectureShort || '県';
 
 km.G = '一般財源';
-km.K = `国・${prefShort}の補助金など`;
+km.K = isPref ? '国の補助金など' : `国・${prefShort}の補助金など`;
+const legK = document.getElementById('legend-k');
+if (legK && isPref) legK.textContent = '国の補助金など';
+if (isPref) {
+  const icl = document.getElementById('ippan-card-label');
+  if (icl) icl.textContent = 'うち 一般財源（使途を限定されないお金）';
+  const legG = document.getElementById('legend-g');
+  if (legG) legG.textContent = '一般財源（使途を限定されない）';
+}
+if (isPref) {
+  document.querySelectorAll('[data-stat-meta]').forEach((el) => { el.textContent = '総務省「都道府県決算状況調」（決算・普通会計）から作成'; });
+  document.querySelectorAll('[data-stat-meta-kikin]').forEach((el) => {
+    const lbl = M.budgetSourceLabel || '';
+    el.textContent = `総務省「都道府県決算状況調」（決算・普通会計）${lbl ? '、' + lbl : ''}から作成`;
+  });
+}
 km.D = `${bondName}（借金）`;
 km.O = 'その他の特定財源';
 km.FUNDS = [km.G, km.K, km.D, km.O];
-km.LEFT = [taxName, '特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金', '譲与税・各種交付金', '国庫支出金', prefGrant, bondName, '基金の取り崩しなど', 'その他の収入'];
+km.LEFT = [taxName, '特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金', '地方消費税清算金', '利子割清算金', '譲与税・各種交付金', '国庫支出金', prefGrant, bondName, '基金の取り崩しなど', 'その他の収入'].filter(Boolean);
 km.yen = (v) => {
   v = Number(v); const a = Math.abs(v);
+  if (v === 0) return '0円';
   if (a >= 100000) {
     const o10 = Math.round(a / 10000);
     if (o10 >= 100000) {
@@ -571,7 +593,7 @@ km.DESC = {
   '民生費': '福祉・子育て・高齢者・障害者の支援、生活保護など。予算で大きな割合を占める分野です。',
   '保健福祉費': '高齢者・障害者の支援、介護、生活保護、健康づくりなど。',
   'こども育成費': '保育、児童手当、子育て支援など。',
-  '環境費': 'ごみ処理、脱炭素、環境保全など。',
+  '環境費': isPref ? '環境保全、脱炭素、自然保護、公害対策など。' : 'ごみ処理、脱炭素、環境保全など。',
   '経済観光文化費': '産業支援、観光振興、文化芸術など。',
   '港湾費': '港湾の整備・管理など。',
   '市民費': '市民生活、区役所・コミュニティ支援、人権・男女共同参画など。',
@@ -579,36 +601,45 @@ km.DESC = {
   '道路下水道費': '道路・橋梁の整備・維持、下水道事業など。',
   '労働費': '働く人の支援、雇用対策など。',
   '災害復旧費': '災害で壊れた道路・施設などの復旧にかかる経費です。',
-  '諸支出金': 'ほかの款に入らない支出です。',
+  '諸支出金': isPref ? '市町村への税交付金や他都道府県との清算金など。' : 'ほかの款に入らない支出です。',
   '予備費': '予想できない支出に備えて、使い道を決めずに置いておくお金です。',
-  '教育費': '小・中学校、給食、図書館、公民館、文化財、スポーツ施設など。',
-  '衛生費': '健診・予防接種、ごみ処理、環境対策など。',
-  '総務費': `${['都', '道', '府', '県'].includes(M.type) ? M.type + '庁' : ['町', '村'].includes(M.type) ? M.type + '役場' : (M.type || '市') + '役所'}の運営、税の徴収、戸籍・住民票、選挙、移住定住、ふるさと納税など。`,
+  '教育費': isPref ? `${prefShort}立高校・特別支援学校の運営、小中学校教職員の給与負担など。` : '小・中学校、給食、図書館、公民館、文化財、スポーツ施設など。',
+  '衛生費': isPref ? '公衆衛生、感染症・医療対策、保健所、環境保全など。' : '健診・予防接種、ごみ処理、環境対策など。',
+  '総務費': isPref
+    ? `${M.type || '県'}庁の運営、企画・地域振興、徴税、防災、選挙など。`
+    : `${['町', '村'].includes(M.type) ? M.type + '役場' : (M.type || '市') + '役所'}の運営、税の徴収、戸籍・住民票、選挙、移住定住、ふるさと納税など。`,
   '土木費': '道路・橋・河川・公園・公営住宅、下水道事業への繰出、公共交通など。',
+  '警察費': M.type === '都' ? '警視庁の運営、交通安全、犯罪抑止、警察署・交番の整備など。' : `${prefShort}警察の運営、交通安全、犯罪抑止、警察署・交番の整備など。`,
   '公債費': `これまでに借りた${bondName}の返済（元金と利子）です。`,
   '商工費': '中小企業の支援、企業誘致、観光振興など。',
   '消防費': '消防・救急、消防団、防災対策など。',
   '農林水産業費': '農業振興、農道・水路、森林整備、水産業支援など。',
   '議会費': '議会の運営にかかる経費です。',
-  'その他の款': '金額の小さい労働費・災害復旧費・諸支出金・予備費などをまとめています。',
-  [taxName]: M.category === 'ward'
-    ? `${M.residentTerm || '区民'}が納める特別区民税・軽自動車税・たばこ税など。個人特別区民税が中心です（固定資産税は東京都が課税します）。`
-    : `${M.residentTerm || '市民'}や企業が納める税金。個人住民税と固定資産税が中心です。`,
+  'その他の款': '金額の小さい款をまとめています。',
+  [taxName]: isPref
+    ? `${M.residentTerm || '県民'}や企業が納める税金。個人住民税・法人事業税・地方消費税・自動車税などが中心です。`
+    : M.category === 'ward'
+      ? `${M.residentTerm || '区民'}が納める特別区民税・軽自動車税・たばこ税など。個人特別区民税が中心です（固定資産税は東京都が課税します）。`
+      : `${M.residentTerm || '市民'}や企業が納める税金。個人住民税と固定資産税が中心です。`,
   '特別区交付金': '東京都と特別区の財政調整のために都から配られるお金。使い道は自由です。',
   '特別区財政調整交付金': '東京都と特別区の財政調整のために都から配られるお金。使い道は自由です。',
   '地方交付税': '国が地域ごとの財源の差をならすために配るお金。使い道は自由です。',
   '地方消費税交付金': `消費税のうち地方の取り分を、${prefShort}を通じて人口などに応じて配るお金です。`,
-  '譲与税・各種交付金': `国税や${prefShort}税の一部を自治体に配るお金の合計です。`,
+  '地方消費税清算金': '都道府県間で消費地に応じて清算される地方消費税の収入です。',
+  '利子割清算金': '利子割について都道府県間で清算される収入です。',
+  '譲与税・各種交付金': isPref ? '国税の一部を都道府県に配る地方譲与税や各種交付金の合計です。' : `国税や${prefShort}税の一部を自治体に配るお金の合計です。`,
   '国庫支出金': '国からの負担金・補助金。事業ごとに使い道が決まっています。',
-  [prefGrant]: `${M.prefecture || '都道府県'}からの負担金・補助金・委託金です。`,
+  ...(prefGrant ? {[prefGrant]: `${M.prefecture || '都道府県'}からの負担金・補助金・委託金です。`} : {}),
   [bondName]: '自治体の借金です。学校や道路など長く使う施設の整備に充てます。',
-  '基金の取り崩しなど': '自治体の貯金（基金）を取り崩して使うお金（繰入金）などです。',
+  '基金の取り崩しなど': '自治体の貯金（基金）を取り崩して使うお金や、特別会計など他会計からの繰入金です。',
   'その他の収入': '使用料・手数料、寄附金（ふるさと納税など）、前年度からの繰越金、貸付金の戻りなどの諸収入です。',
 };
 km.DESC[km.G] = M.category === 'ward'
   ? `使い道が決まっていないお金です。${taxName}や特別区交付金などがここに集まり、さまざまな事業に配られます。`
   : `使い道が決まっていないお金です。${taxName}や地方交付税などがここに集まり、さまざまな事業に配られます。`;
-km.DESC[km.K] = `国や${prefShort}から、特定の事業のために受け取るお金です。`;
+km.DESC[km.K] = isPref
+  ? '国から、特定の事業のために受け取るお金（国庫負担金・国庫補助金など）です。'
+  : `国や${prefShort}から、特定の事業のために受け取るお金です。`;
 km.DESC[km.D] = '学校や道路などの整備のために借りるお金です。';
 km.DESC[km.O] = '目的のある基金の取り崩し、使用料、貸付金の戻りなど、使い道が決まっているその他のお金です。';
 if (CFG.kanDescriptions && typeof CFG.kanDescriptions === 'object') Object.assign(km.DESC, CFG.kanDescriptions);
@@ -616,12 +647,15 @@ if (CFG.kanDescriptions && typeof CFG.kanDescriptions === 'object') Object.assig
 km.DESC_SHORT = {
   ...(CFG.kanDescriptions || {}),
   '民生費': '福祉・子育て・高齢者', '保健福祉費': '福祉・介護・健康づくり', 'こども育成費': '子育て・保育・児童手当',
-  '総務費': '役所の運営・税・戸籍・選挙', '衛生費': '健診・ごみ処理・環境', '環境費': 'ごみ処理・脱炭素・環境保全',
-  '教育費': '学校・給食・図書館・公民館', '公債費': '借金の返済', '土木費': '道路・公園・住宅',
+  '総務費': isPref ? `${M.type || '県'}庁の運営・企画・税・防災` : '役所の運営・税・戸籍・選挙',
+  '衛生費': isPref ? '医療・保健所・環境保全' : '健診・ごみ処理・環境',
+  '環境費': isPref ? '環境保全・脱炭素・自然保護' : 'ごみ処理・脱炭素・環境保全',
+  '教育費': isPref ? `${prefShort}立高校・小中教職員給与など` : '学校・給食・図書館・公民館',
+  '公債費': '借金の返済', '土木費': '道路・公園・住宅', '警察費': M.type === '都' ? '警視庁の運営・交通安全・犯罪抑止' : '治安維持・交通安全・警察署',
   '消防費': '消防・防災', '商工費': '商工業・観光', '経済観光文化費': '産業支援・観光・文化',
   '農林水産業費': '農業・林業・水産業', '議会費': '議会', '港湾費': '港湾・海運インフラ',
   '市民費': '市民生活・コミュニティ', '住宅都市費': '都市計画・住宅・公園', '道路下水道費': '道路・下水道',
-  '労働費': '雇用・働く人の支援', '災害復旧費': '災害からの復旧', '予備費': '予想外の支出への備え',
+  '労働費': '雇用・働く人の支援', '災害復旧費': '災害からの復旧', ...(isPref ? {'諸支出金': '市町村への交付金・清算金'} : {}), '予備費': '予想外の支出への備え',
   ...(CFG.kanShortDescriptions || {}),
 };
 
@@ -696,6 +730,14 @@ dash.calc('c_summary', {
       diff_signed: (diff >= 0 ? '+' : '−') + r1(Math.abs(diff) / 1e5), diff_signed_yen: km.signed(diff),
       pct: r1(Math.abs(diff) / (prev || 1) * 100), dir_text: diff > 0 ? '大きくなりました' : (diff < 0 ? '小さくなりました' : '変わりませんでした'),
       ippan_oku: r1(ippan / 1e5), ippan_yen: km.yen(ippan), ippan_pct: r1(ippan / (total || 1) * 100),
+      ippan_note: (() => {
+        if (!isPref) return '';
+        const exNames = Array.isArray((CFG.tax || {}).excludeKan) ? CFG.tax.excludeKan : ['諸支出金'];
+        const shRows = exp_kan.filter((r) => exNames.includes(r.kan) && Number(r.ippan || 0) > 0);
+        if (!shRows.length) return '';
+        const shSum = shRows.reduce((s, r) => s + Number(r.ippan || 0), 0);
+        return `（うち${shRows.map((r) => r.kan).join('・')} ${km.yen(shSum)}を含む）`;
+      })(),
       per_capita_man: r1(total * 1000 / pop / 1e4), tax_per_capita_man: r1(tax * 1000 / pop / 1e4), tax_oku: r1(tax / 1e5), tax_yen: km.yen(tax),
       population: pop, pop_date: y + '年' + m + '月' + d + '日',
       top_up_kan: up.kan, top_up_oku: r1((up.amount - up.prev) / 1e5),
@@ -723,24 +765,26 @@ dash.calc('c_flows', {
     const taxToO = Math.min(taxIn, taxToOther);
     add(taxName, G, taxIn - taxToO, taxToO > 0 ? EST : OK);
     add(taxName, O, taxToO, EST);
-    ['特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金'].forEach((n) => add(n, G, g[n] || 0, OK));
+    ['特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金', '地方消費税清算金', '利子割清算金'].forEach((n) => add(n, G, g[n] || 0, OK));
     // 交付金の一部を歳出側の「国県支出金」に数えている予算書では、その額を設定で移す
     const koufu = g['譲与税・各種交付金'] || 0;
     const koufuToK = Math.max(0, Math.min(koufu, Number(M.koufukinToKenkokuThousand || 0), kenkoku));
     add('譲与税・各種交付金', G, koufu - koufuToK, koufuToK > 0 ? EST : OK);
     add('譲与税・各種交付金', K, koufuToK, EST);
-    const knownLeft = new Set([taxName, '特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金', '譲与税・各種交付金', '国庫支出金', prefGrant, bondName, '基金の取り崩しなど', 'その他の収入']);
+    const knownLeft = new Set([taxName, '特別区交付金', '特別区財政調整交付金', '地方交付税', '地方消費税交付金', '地方消費税清算金', '利子割清算金', '譲与税・各種交付金', '国庫支出金', prefGrant, bondName, '基金の取り崩しなど', 'その他の収入'].filter(Boolean));
     Object.entries(g).forEach(([n, v]) => { if (!knownLeft.has(n) && v > 0) add(n, G, v, EST); });
     const kokko = g['国庫支出金'] || 0;
-    const kenAmt = g[prefGrant] || 0;
+    const kenAmt = prefGrant ? (g[prefGrant] || 0) : 0;
     const kokkoToK = Math.min(kokko, kenkoku - koufuToK);
     const kenToK = Math.max(0, Math.min(kenAmt, kenkoku - koufuToK - kokkoToK));
     // 国と県の全額が特定財源に入るときだけ、配分に仮定が入らず予算書の数字どおりになる
     const grantBasis = koufuToK === 0 && kokkoToK === kokko && kenToK === kenAmt ? OK : EST;
     add('国庫支出金', K, kokkoToK, grantBasis);
     add('国庫支出金', G, kokko - kokkoToK, EST);
-    add(prefGrant, K, kenToK, grantBasis);
-    add(prefGrant, G, kenAmt - kenToK, EST);
+    if (prefGrant) {
+      add(prefGrant, K, kenToK, grantBasis);
+      add(prefGrant, G, kenAmt - kenToK, EST);
+    }
     const bondIn = g[bondName] || 0;
     const bondToD = Math.min(bondIn, bondOut);
     add(bondName, D, bondToD, OK);
@@ -807,7 +851,7 @@ const drawYen = (field, el) => {
   const parts = String(d.data[0][field]).split(/(兆円|兆|億円|万円|千円)/);
   el.replaceChildren(...parts.filter(Boolean).map((p) => (/^(兆円|兆|億円|万円|千円)$/.test(p) ? km.mk('small', null, p) : p)));
 };
-[['s-total', 'total_yen'], ['s-diff2', 'diff_signed_yen'], ['s-upwrap', 'top_up_text'], ['s-ippanpct', 'ippan_pct'], ['s-pc', 'per_capita_man'], ['s-pop', 'population'], ['s-popdate', 'pop_date'], ['s-tpc', 'tax_per_capita_man'], ['s-tax', 'tax_yen']]
+[['s-total', 'total_yen'], ['s-diff2', 'diff_signed_yen'], ['s-upwrap', 'top_up_text'], ['s-ippanpct', 'ippan_pct'], ['s-ippannote', 'ippan_note'], ['s-pc', 'per_capita_man'], ['s-pop', 'population'], ['s-popdate', 'pop_date'], ['s-tpc', 'tax_per_capita_man'], ['s-tax', 'tax_yen']]
   .forEach(([name, field]) => dash.draw(name, (el) => one('c_summary', field, el)));
 [['s-total2', 'total_yen'], ['s-ippan', 'ippan_yen']]
   .forEach(([name, field]) => dash.draw(name, (el) => drawYen(field, el)));
@@ -962,23 +1006,33 @@ dash.draw('panel', (el) => {
   el.replaceChildren();
   const {mk, yen, signed} = km;
   const sumOf = (arr, fn) => arr.reduce((s, x) => s + Number(fn(x) || 0), 0);
+  const maxOf = (arr, fn) => arr.reduce((m, x) => Math.max(m, Number(fn(x) || 0)), 0);
   const [exp, kou, proj, rev, rkou, kikin, flows] = ids.map((id) => ds[id].data);
   const list = (rows) => {
     const ul = mk('ul', 'km-rows');
-    const top = rows.reduce((m, r) => Math.max(m, Number(r.v || 0)), 0) || 1;
+    const top = maxOf(rows, (r) => r.v) || 1;
     rows.forEach((r) => { const li = mk('li'); li.append(mk('span', 'n', r.n), mk('span', 'a', yen(r.v))); const b = mk('span', 'bar'); b.style.width = Math.max(1, r.v / top * 100) + '%'; if (r.c) b.style.background = r.c; li.append(b); ul.append(li); });
     return ul;
   };
   const diffLine = (a, p) => { const pp = mk('p'); pp.append('前年度 ' + yen(p) + ' から '); pp.append(mk('span', a - p >= 0 ? 'km-up' : 'km-down', signed(a - p) + (p ? '（' + (a - p >= 0 ? '+' : '−') + Math.abs((a - p) / p * 100).toFixed(1) + '%）' : ''))); return pp; };
   const projects = (kans, n) => proj.filter((p) => kans.includes(p.kan)).sort((a, b) => b.amount - a.amount).slice(0, n).map((p) => ({n: p.name, v: Number(p.amount)}));
   const sel = km.sel;
-  const head = (eyebrow, name, value) => { el.append(mk('div', 'eyebrow', eyebrow), mk('h2', null, name), mk('div', 'big', yen(value))); if (km.DESC[name]) el.append(mk('p', null, km.DESC[name])); };
+  const head = (eyebrow, name, value) => {
+    el.append(mk('div', 'eyebrow', eyebrow), mk('h2', null, name), mk('div', 'big', yen(value)));
+    const otherKans = (dash.data('exp_kan').data || []).filter((r) => r.group === 'その他の款').map((r) => r.kan);
+    const descTxt = (name === 'その他の款' && otherKans.length) ? `金額の小さい${otherKans.join('・')}をまとめています。` : km.DESC[name];
+    if (descTxt) el.append(mk('p', null, descTxt));
+  };
   if (!sel) {
     head('全体', '一般会計 当初予算', sumOf(exp, (r) => r.amount));
     el.append(mk('p', 'km-note', '図の四角（収入・財源・款）を押すと、ここに内訳が出ます。'));
     if (proj.length) {
       el.append(mk('h3', null, '金額の大きい事業'));
-      el.append(list(proj.slice().sort((a, b) => b.amount - a.amount).slice(0, 10).map((p) => ({n: p.name + '（' + p.kan + '）', v: Number(p.amount)}))));
+      const exNames = M.category === 'prefecture' ? (Array.isArray((CFG.tax || {}).excludeKan) ? CFG.tax.excludeKan : ['諸支出金']) : [];
+      const exHit = exNames.filter((n) => proj.some((p) => p.kan === n));
+      const baseProj = exHit.length ? proj.filter((p) => !exNames.includes(p.kan)) : proj;
+      if (exHit.length) el.append(mk('p', 'km-note', `市町村への税交付金・清算金等（${exHit.join('・')}）は除いています。`));
+      el.append(list((baseProj.length ? baseProj : proj).slice().sort((a, b) => b.amount - a.amount).slice(0, 10).map((p) => ({n: p.name + '（' + p.kan + '）', v: Number(p.amount)}))));
     }
     return;
   }
@@ -1203,11 +1257,14 @@ dash.draw('kawari', (el) => {
   const d = dash.data('projects');
   el.textContent = '';
   if (d.status !== 'ok') return;
-  const rows = d.data.filter((p) => p.amount > 0 && p.prev_budget > 0).map((p) => ({p, dif: p.amount - p.prev_budget}));
+  const exNames = M.category === 'prefecture' ? (Array.isArray((CFG.tax || {}).excludeKan) ? CFG.tax.excludeKan : ['諸支出金']) : [];
+  const exHit = exNames.filter((n) => d.data.some((p) => p.kan === n && p.amount > 0 && p.prev_budget > 0));
+  const srcRows = exHit.length ? d.data.filter((p) => !exNames.includes(p.kan)) : d.data;
+  const rows = srcRows.filter((p) => p.amount > 0 && p.prev_budget > 0).map((p) => ({p, dif: p.amount - p.prev_budget}));
   if (!rows.length) { el.hidden = true; return; }
   el.hidden = false;
   el.append(km.mk('h2', null, '前年度から大きく変わった事業'));
-  el.append(km.mk('p', 'km-note', `事業ごとに、${M.fiscalYear || '今年度'}と${M.prevFiscalYear || '前年度'}の当初予算を比べました（同じ名前の事業が両方の予算書にあるものだけ）。`));
+  el.append(km.mk('p', 'km-note', `事業ごとに、${M.fiscalYear || '今年度'}と${M.prevFiscalYear || '前年度'}の当初予算を比べました（同じ名前の事業が両方の予算書にあるものだけ${exHit.length ? `。市町村への税交付金・清算金等（${exHit.join('・')}）は除く` : ''}）。`));
   const grid = km.mk('div', 'km-grid2');
   [['増えた事業', (a, b) => b.dif - a.dif, (r) => r.dif > 0], ['減った事業', (a, b) => a.dif - b.dif, (r) => r.dif < 0]].forEach(([t, cmp, ok]) => {
     const box = km.mk('div');
@@ -1241,21 +1298,21 @@ const IND = [
   {k: 'zaiseiryoku', t: '財政力指数', how: '自前の税収で、標準的な行政の費用をどれだけまかなえるか。1に近いほど余裕がある（おおむね1を超えると国の普通交付税を受け取らない）。', u: '', kind: 'pt', d: 2},
   {k: 'keijo', t: '経常収支比率', how: '毎年決まって出ていくお金（人件費・借金の返済など）が、毎年入るお金の何％か。高いほど、新しいことに回せる余地が小さい。', u: '%', kind: 'pt', d: 1},
   {k: 'zaicho_ratio', t: '財政調整基金の厚み', how: '使い道を決めていない貯え（財政調整基金）が、1年の標準的な収入（標準財政規模）の何％あるか。', u: '%', kind: 'pt', d: 1},
-  {k: 'jisshitsu_kosai', t: '実質公債費比率', how: M.category === 'designated' ? '借金の返済の重さ（3年の平均）。18％以上になると、借金に総務大臣の許可が要る。' : `借金の返済の重さ（3年の平均）。18％以上になると、借金に${M.prefectureShort || '県'}知事の許可が要る。`, u: '%', kind: 'pt', d: 1},
+  {k: 'jisshitsu_kosai', t: '実質公債費比率', how: (M.category === 'designated' || M.category === 'prefecture') ? '借金の返済の重さ（3年の平均）。18％以上になると、借金に総務大臣の許可が要る。' : `借金の返済の重さ（3年の平均）。18％以上になると、借金に${M.prefectureShort || '県'}知事の許可が要る。`, u: '%', kind: 'pt', d: 1},
   {k: 'shorai_futan', t: '将来負担比率', how: 'これから払う借金などの負担が、収入の何％か。0は、負担よりも充てられる貯えなどが多い状態（総務省の表では「－」）。', u: '%', kind: 'pt', d: 1},
   {k: 'chihosai_pc', t: '借金の残高（1人あたり）', how: '地方債の現在高を、住民1人あたりにしたもの。', u: '円', kind: 'idx'},
-  {k: 'saishutsu_pc', t: '歳出の総額（1人あたり）', how: '1年間に使ったお金の総額。' + (C && C.years && (C.years.includes('R2') || C.years.includes('R3')) ? '※令和2年度は特別定額給付金など新型コロナウイルス感染症対策の支出を含むため、その後の年度が低く見えることがあります。' : ''), u: '円', kind: 'idx'},
-  {k: 'chihozei_pc', t: '地方税（1人あたり）', how: M.category === 'ward' ? '特別区民税・軽自動車税・たばこ税など。' : '市町村民税・固定資産税など。', u: '円', kind: 'idx'},
+  {k: 'saishutsu_pc', t: '歳出の総額（1人あたり）', how: '1年間に使ったお金の総額。' + (C && C.years && (C.years.includes('R2') || C.years.includes('R3')) ? (M.category === 'prefecture' ? '※令和2・3年度は新型コロナウイルス感染症対策の支出を含むため、その後の年度が低く見えることがあります。' : '※令和2年度は特別定額給付金など新型コロナウイルス感染症対策の支出を含むため、その後の年度が低く見えることがあります。') : ''), u: '円', kind: 'idx'},
+  {k: 'chihozei_pc', t: '地方税（1人あたり）', how: M.category === 'prefecture' ? '個人住民税・法人事業税・地方消費税・自動車税など。' : M.category === 'ward' ? '特別区民税・軽自動車税・たばこ税など。' : '市町村民税・固定資産税など。', u: '円', kind: 'idx'},
   {k: 'furusato_pc', t: 'ふるさと納税（1人あたり）', how: '受け入れた寄附の額。返礼品などの経費を引く前の額。', u: '円', kind: 'idx'},
   {k: 'minsei_pc', t: '民生費（1人あたり）', how: '福祉・子育て・生活保護などに使ったお金。', u: '円', kind: 'idx'},
-  {k: 'kyoiku_pc', t: '教育費（1人あたり）', how: '学校・社会教育・給食など。学校の建て替えの時期で大きく変わる。', u: '円', kind: 'idx'},
+  {k: 'kyoiku_pc', t: '教育費（1人あたり）', how: M.category === 'prefecture' ? `${M.prefectureShort || '県'}立高校・特別支援学校・小中学校教職員の給与負担など。` : '学校・社会教育・給食など。学校の建て替えの時期で大きく変わる。', u: '円', kind: 'idx'},
   {k: 'kensetsu_pc', t: '建設事業費（1人あたり）', how: '道路・学校など、ものをつくる・直すお金（普通建設事業費）。年によって大きく上下する。', u: '円', kind: 'idx'},
   {k: 'shokuin_pk', t: '職員数（人口千人あたり）', how: '普通会計の職員数。消防やごみ処理を一部事務組合・広域連合などに任せていると、少なく出る。', u: '人', kind: 'pt', d: 2},
 ];
 const STATS = ['zaiseiryoku', 'keijo', 'zaicho_ratio', 'chihosai_pc'];
 const MODES = {
   kinrin: {codes: () => (C ? C.kinrin : []), median: false, who: CC.kinrinWho || (C && C.kinrin ? `比べた${C.kinrin.length}団体` : '比べた近隣自治体')},
-  ruiji: {codes: () => (C ? C.ruiji : []), median: true, who: CC.ruijiWho || (C && C.ruiji ? `比べた${C.ruiji.length}団体` : '比べた似た自治体')},
+  ruiji: {codes: () => (C ? C.ruiji : []), median: !!(C && (C.group_selected || 0) > 1), who: CC.ruijiWho || (C && C.ruiji ? `比べた${C.ruiji.length}団体` : '比べた似た自治体')},
 };
 const state = {kinrin: {focus: null, view: 'abs'}, ruiji: {focus: null, view: 'abs'}};
 const short = (c) => C.names[c].replace(/(市|町|村|区)$/, '');
@@ -1371,9 +1428,11 @@ function render(el, mode) {
     const why = km.mk('div', 'km-card km-why');
     why.append(km.mk('h2', null, '比較先の選び方'));
     const isSystemGroup = /^(政令指定都市|中核市|施行時特例市|特例市|特別区)/.test(C.group || '');
-    const groupIntro = isSystemGroup
-      ? '総務省は、政令指定都市・中核市・特別区などの制度上の区分や、人口と産業の形による区分（類似団体）で全国の自治体を分け、財政を比べる物差しにしています。'
-      : '総務省は、全国の市町村を人口と産業の形でグループ（類似団体）に分け、財政を比べる物差しにしています。';
+    const groupIntro = M.category === 'prefecture'
+      ? '総務省は、全国の都道府県を財政力指数などのグループ（B1〜Eおよび東京都F）に分け、財政を比べる物差しにしています。'
+      : isSystemGroup
+        ? '総務省は、政令指定都市・中核市・特別区などの制度上の区分や、人口と産業の形による区分（類似団体）で全国の自治体を分け、財政を比べる物差しにしています。'
+        : '総務省は、全国の市町村を人口と産業の形でグループ（類似団体）に分け、財政を比べる物差しにしています。';
     why.append(km.mk('p', null, `${groupIntro}${SELF_NAME}の区分は「${C.group}」${CC.ruijiGroupDesc ? `（${CC.ruijiGroupDesc}）` : ''}で、全国に${C.group_total}団体あります。次の観点で比較先を選びました。`));
     const ol = km.mk('ol');
     (CC.ruijiCriteria || []).forEach((s) => ol.append(km.mk('li', null, s)));
@@ -1454,24 +1513,33 @@ function render(el, mode) {
   const all = km.mk('div', 'km-card');
   all.append(km.mk('h2', null, `${wa(ly)}の値を一覧で`));
   all.append(km.mk('p', 'km-note', '表は横にスクロールできます。将来負担比率の「なし」は、総務省の表で「－」のもの。'));
-  const head = ['', ...IND.map((i) => i.t.replace('（1人あたり）', '／人').replace('（人口千人あたり）', '／千人'))];
-  const rows = codes.map((c) => [C.names[c], ...IND.map((i) => (i.k === 'shorai_futan' && val(c, ly, i.k) === 0 ? 'なし' : fmt(val(c, ly, i.k), i)))]);
-  if (conf.median && C.median && C.median[ly]) rows.push(['同じ区分の中央値', ...IND.map((i) => fmt(C.median[ly][i.k], i))]);
+  const availInd = IND.filter((i) => codes.some((c) => val(c, ly, i.k) != null));
+  const head = ['', ...availInd.map((i) => i.t.replace('（1人あたり）', '／人').replace('（人口千人あたり）', '／千人'))];
+  const rows = codes.map((c) => [C.names[c], ...availInd.map((i) => (i.k === 'shorai_futan' && val(c, ly, i.k) === 0 ? 'なし' : fmt(val(c, ly, i.k), i)))]);
+  if (conf.median && C.median && C.median[ly]) rows.push(['同じ区分の中央値', ...availInd.map((i) => fmt(C.median[ly][i.k], i))]);
   all.append(table(head, rows, 0, mode === 'ruiji' ? '似た自治体との指標一覧テーブル' : '近隣自治体との指標一覧テーブル'));
   el.append(all);
-  if (mode === 'kinrin' && F.kenCompare !== false && ['city', 'designated'].includes(M.category || 'city') && C.ken && Object.keys(C.ken).length) el.append(kenRank(el));
+  if (mode === 'kinrin' && F.kenCompare !== false && ['city', 'designated', 'prefecture'].includes(M.category || 'city') && C.ken && Object.keys(C.ken).length) el.append(kenRank(el));
 }
 
 const kenState = {k: 'zaiseiryoku'};
 function kenRank(el) {
   const card = km.mk('div', 'km-card km-ken');
-  const baseKenTitle = CC.kenTitle || `${M.prefecture || '県内'}の市で並べる`;
+  const isPrefRank = M.category === 'prefecture';
+  const baseKenTitle = CC.kenTitle || (isPrefRank ? '全国47都道府県で並べる' : `${M.prefecture || '県内'}の市で並べる`);
   const kenTitleTxt = /年度[）)]$/.test(baseKenTitle) ? baseKenTitle : `${baseKenTitle}（${wa(latestY())}）`;
   card.append(km.mk('h2', null, kenTitleTxt));
-  const kenBaseNote = CC.kenNote || '市だけで並べました（町村・特別区は入れていません）。指標を選ぶと、大きい順に並び替わります。';
-  card.append(km.mk('p', 'km-note', M.category === 'designated' ? kenBaseNote + ' ※政令指定都市は都道府県業務の一部や県費負担教職員の給与を市が担っているため、一般市と比べて1人あたりの歳出・教育費・職員数が大きく出る傾向があります。' : kenBaseNote));
+  const kenBaseNote = CC.kenNote || (isPrefRank ? '全国47都道府県で並べました。指標を選ぶと、大きい順に並び替わります。' : '市だけで並べました（町村・特別区は入れていません）。指標を選ぶと、大きい順に並び替わります。');
+  const kenSuffix = M.category === 'designated'
+    ? ' ※政令指定都市は都道府県業務の一部や県費負担教職員の給与を市が担っているため、一般市と比べて1人あたりの歳出・教育費・職員数が大きく出る傾向があります。'
+    : (isPrefRank && !/政令指定都市|政令市/.test(kenBaseNote)
+      ? ' ※政令指定都市を抱える道府県では、県費負担教職員の給与や一部事務を政令市が担うため、1人あたりの歳出・教育費などが小さく出る傾向があります。'
+      : '');
+  card.append(km.mk('p', 'km-note', kenBaseNote + kenSuffix));
+  const availKenInd = IND.filter((i) => Object.values(C.ken).some((v) => v[i.k] != null));
+  if (!availKenInd.some((i) => i.k === kenState.k) && availKenInd.length) kenState.k = availKenInd[0].k;
   const sel = km.mk('select', 'dash-select'); sel.setAttribute('aria-label', '指標を選ぶ');
-  IND.forEach((i) => { const o = km.mk('option', null, i.t); o.value = i.k; if (i.k === kenState.k) o.selected = true; sel.append(o); });
+  availKenInd.forEach((i) => { const o = km.mk('option', null, i.t); o.value = i.k; if (i.k === kenState.k) o.selected = true; sel.append(o); });
   sel.addEventListener('change', () => { kenState.k = sel.value; const next = kenRank(el); card.replaceWith(next); const ns = next.querySelector('select'); if (ns) ns.focus(); });
   card.append(sel);
   const ind = IND.find((i) => i.k === kenState.k);
@@ -1482,7 +1550,7 @@ function kenRank(el) {
   if (meRow) {
     const rank = 1 + list.filter((r) => r.v > meRow.v).length;
     const ties = list.filter((r) => r.v === meRow.v).length;
-    card.append(km.mk('p', 'km-chg', `${SELF_NAME}は${list.length}市のうち、大きいほうから${rank}番目${ties > 1 ? `（同率${ties}団体）` : ''}`));
+    card.append(km.mk('p', 'km-chg', `${SELF_NAME}は${list.length}${isPrefRank ? '都道府県' : '市'}のうち、大きいほうから${rank}番目${ties > 1 ? `（同率${ties}団体）` : ''}`));
   }
   else card.append(km.mk('p', 'km-note', `※ ${SELF_NAME}は市の区分ではないため、参考として同じ都道府県の市のみを表示しています。`));
   const ul = km.mk('ul', 'km-bars');
@@ -1601,10 +1669,21 @@ function simpleLines(ys, lines, f, ariaLabel, zeroBase) {
   return s;
 }
 
-const SHORAI_KIJUN = M.category === 'designated' ? 400 : 350;
-const showRuijiRank = F.ruiji !== false;
+const SHORAI_KIJUN = (M.category === 'designated' || M.category === 'prefecture') ? 400 : 350;
+const showRuijiRank = F.ruiji !== false && !!(C && (C.group_selected || 0) > 1);
+const IS_TOKYO = M.category === 'prefecture' && (String(M.code || '').startsWith('13') || M.type === '都');
 function akajiThreshold(sskThousand) {
-  if (!sskThousand || sskThousand <= 0) return {akaji: '—', renketsu: '—'};
+  if (IS_TOKYO) {
+    const th = (KC && KC.thresholds) || {};
+    return {
+      akaji: th.akaji != null ? `${th.akaji}％` : '別に算定',
+      renketsu: th.renketsu != null ? `${th.renketsu}％` : '別に算定',
+      akajiSaisei: th.akajiSaisei != null ? `${th.akajiSaisei}％` : '別に算定',
+      renketsuSaisei: th.renketsuSaisei != null ? `${th.renketsuSaisei}％` : '別に算定',
+    };
+  }
+  if (M.category === 'prefecture') return {akaji: '3.75％', renketsu: '8.75％', akajiSaisei: '5％', renketsuSaisei: '15％'};
+  if (!sskThousand || sskThousand <= 0) return {akaji: '—', renketsu: '—', akajiSaisei: '20％', renketsuSaisei: '30％'};
   const x = sskThousand / 100000;
   let a;
   if (x < 50) a = 15.0;
@@ -1672,13 +1751,17 @@ function chokiCard() {
   const show = (v, unit) => (v == null ? '—' : v === 0 ? 'なし' : v + unit);
   card.append(km.mk('h3', null, `健全化判断比率（${wa(last)}決算）`));
   card.append(table(['', SELF_NAME, '早期健全化基準', '財政再生基準'], [
-    ['実質赤字比率', show(d.akaji, '％'), thr.akaji, '20％'],
-    ['連結実質赤字比率', show(d.renketsu, '％'), thr.renketsu, '30％'],
+    ['実質赤字比率', show(d.akaji, '％'), thr.akaji, thr.akajiSaisei],
+    ['連結実質赤字比率', show(d.renketsu, '％'), thr.renketsu, thr.renketsuSaisei],
     ['実質公債費比率', d.jisshitsu_kosai == null ? '—' : Number(d.jisshitsu_kosai).toFixed(1) + '％', '25％', '35％'],
     ['将来負担比率', show(d.shorai_futan, '％'), `${SHORAI_KIJUN}％`, '—'],
   ], -1, '健全化判断比率テーブル'));
-  const sskNote = d.ssk ? `標準財政規模（約${(d.ssk / 100000).toLocaleString('ja-JP', {maximumFractionDigits: 0})}億円）に応じた法定基準` : '標準財政規模が公表されていないため表示していません';
-  card.append(km.mk('p', 'km-note', `「なし」は、赤字がない、または充てられる貯えなどのほうが多く、比率が出ないことを表します。実質赤字比率と連結実質赤字比率の早期健全化基準は${sskNote}、将来負担比率の早期健全化基準は${M.category === 'designated' ? '政令指定都市の400％' : M.category === 'ward' ? '特別区の350％' : '市町村の350％'}です。`));
+  const sskNote = IS_TOKYO
+    ? (((KC && KC.thresholds && KC.thresholds.sourceNote) || '東京都の特例により毎年度別に算定される法定基準（道府県の3.75％・8.75％とは異なります）'))
+    : M.category === 'prefecture'
+      ? '道府県の法定基準（3.75％・8.75％）'
+      : (d.ssk ? `標準財政規模（約${(d.ssk / 100000).toLocaleString('ja-JP', {maximumFractionDigits: 0})}億円）に応じた法定基準` : '標準財政規模が公表されていないため表示していません');
+  card.append(km.mk('p', 'km-note', `「なし」は、赤字がない、または充てられる貯えなどのほうが多く、比率が出ないことを表します。実質赤字比率と連結実質赤字比率の早期健全化基準は${sskNote}、将来負担比率の早期健全化基準は${M.category === 'prefecture' ? '都道府県の400％' : M.category === 'designated' ? '政令指定都市の400％' : M.category === 'ward' ? '特別区の350％' : '市町村の350％'}です。`));
 
   const trendWord = validYears.length >= 7 ? '長期推移' : '推移';
   card.append(km.mk('h3', null, '経常収支比率の推移'));
@@ -1707,20 +1790,26 @@ function chokiCard() {
   b3.append(simpleLines(lab, [
     {name: '基金（貯金）の合計', label: '基金合計', vals: ys.map((y) => D[y].kikin_total), color: 'var(--km-c1)'},
     {name: '財政調整基金', label: '財調', vals: ys.map((y) => D[y].kikin_zaicho), color: 'var(--theme-primary-accent)', bold: true},
-  ], (v) => fmtOkuTick(v, fundMax), '基金（貯金）の残高の長期推移', true));
+  ], (v) => fmtOkuTick(v, fundMax), `基金（貯金）の残高の${trendWord}`, true));
   card.append(b3);
   const pk = ys.reduce((a, y) => ((D[y].chihosai || 0) > (D[a].chihosai || 0) ? y : a), ys[0]);
   const debtPath = (pk === ys[0] || pk === last)
     ? `${wa(ys[0])}末${oku(D[ys[0]].chihosai)}→${wa(last)}末${oku(d.chihosai)}（最多は${wa(pk)}末）`
     : `${wa(ys[0])}末${oku(D[ys[0]].chihosai)}→${wa(pk)}末${oku(D[pk].chihosai)}（最多）→${wa(last)}末${oku(d.chihosai)}`;
-  card.append(km.mk('p', 'km-note', `借金の残高は${debtPath}。財政調整基金は${wa(ys[0])}末${oku(D[ys[0]].kikin_zaicho)}→${wa(last)}末${oku(d.kikin_zaicho)}。`));
+  const bondRangeNote = (M.category === 'prefecture' && ys.some((y) => /^R[1-4]$/.test(y)) && ys.some((y) => /^R([5-9]|\d{2,})$/.test(y)))
+    ? '（※地方債現在高は令和5年度から「他要因による変動」を含む総計のため、令和4年度以前と一部団体で集計範囲が異なります）'
+    : '';
+  card.append(km.mk('p', 'km-note', `借金の残高は${debtPath}。財政調整基金は${wa(ys[0])}末${oku(D[ys[0]].kikin_zaicho)}→${wa(last)}末${oku(d.kikin_zaicho)}。${bondRangeNote}`));
   return card;
 }
 
 dash.draw('kikin-lead', (el) => {
   const parts = [`${SELF_NAME}が積み立てている基金（貯金）と借金の残高、財政の指標を、決算で並べました。`];
   const extras = [];
-  if (F.choki !== false && window.KM_CHOKI) extras.push('国の基準との距離や長期推移');
+  if (F.choki !== false && window.KM_CHOKI) {
+    const nY = Object.keys(window.KM_CHOKI).filter((k) => k !== '_meta').length;
+    extras.push(nY >= 7 ? '国の基準との距離や長期推移' : `国の基準との距離や${nY}年の推移`);
+  }
   if (F.ruiji !== false) extras.push('全国の似た自治体との比較');
   if (extras.length) parts.push(extras.join('、') + 'も載せています。');
   el.textContent = parts.join('');
@@ -1765,6 +1854,9 @@ dash.draw('kikin', (el) => {
     ['合計', ...ys.map((y) => oku(k[y].kikin_total))],
     ['（参考）借金の残高', ...ys.map((y) => oku(k[y].chihosai))],
   ], -1, '基金の年度末残高テーブル'));
+  if (['prefecture', 'designated'].includes(M.category)) {
+    c1.append(km.mk('p', 'km-note', '※ 総務省の決算統計では、満期一括償還地方債の償還に充てるための減債基金積立相当額は、地方債現在高および減債基金残高の双方から除かれています（予算書の減債基金繰入金と残高の規模が異なって見えることがあります）。'));
+  }
   el.append(c1);
 
   const rawJosho = (window.KM_CHECKS || {}).josho || {};
@@ -1819,7 +1911,8 @@ dash.draw('kikin', (el) => {
   if (shownShihyo.length) {
     el.append(km.mk('h2', 'km-sec', `財政の健康診断（${shownShihyo.length}つの指標）`));
     if (showRuijiRank && C.group && C.group_selected) {
-      el.append(km.mk('p', 'km-note', `点線は、${SELF_NAME}と同じ類似団体区分（${C.group}）の${C.group_selected}団体の中央値（このページの独自計算。総務省の公表値ではありません）。順位も同じ区分の中での順位です。`));
+      const grpWord = M.category === 'prefecture' ? 'グループ' : '類似団体区分';
+      el.append(km.mk('p', 'km-note', `点線は、${SELF_NAME}と同じ${grpWord}（${C.group}）の${C.group_selected}団体の中央値（このページの独自計算。総務省の公表値ではありません）。順位も同じ区分の中での順位です。`));
     }
     const grid = km.mk('div', 'km-charts');
     shownShihyo.forEach((ind) => grid.append(shihyoCard(ind)));
@@ -1895,9 +1988,11 @@ dash.draw('about-body', (el) => {
   const dl = km.mk('dl');
   const topKan = dash.data('exp_kan').data.slice().sort((a, b) => b.amount - a.amount).slice(0, 3);
   const kanTxt = topKan.length ? `金額の大きいものは、${topKan.map((r) => (km.DESC_SHORT[r.kan] ? `${r.kan}（${km.DESC_SHORT[r.kan].replace(/。$/, '')}）` : r.kan)).join('、')}などです。` : '';
+  const grantLbl = M.category === 'prefecture' ? '国からの補助金' : `国・${prefShort}からの補助金`;
+  const grantShortLbl = M.category === 'prefecture' ? '国の補助金' : `国・${prefShort}の補助金`;
   [
-    ['左の列（歳入）', `自治体に入ってくるお金の種類です。${M.taxName || '市税'}、地方交付税、国・${prefShort}からの補助金、借金である${M.bondName || '市債'}、貯金（基金）の取り崩しなど。`],
-    ['まん中の列（財源）', `一般財源は使い道が決まっていないお金、それ以外（国・${prefShort}の補助金、${M.bondName || '市債'}、その他の特定財源）は使い道が決まっているお金です。`],
+    ['左の列（歳入）', `自治体に入ってくるお金の種類です。${M.taxName || '市税'}、地方交付税、${grantLbl}、借金である${M.bondName || '市債'}、貯金（基金）の取り崩しなど。`],
+    ['まん中の列（財源）', `一般財源は使い道が決まっていないお金、それ以外（${grantShortLbl}、${M.bondName || '市債'}、その他の特定財源）は使い道が決まっているお金です。`],
     ['右の列（歳出）', '目的別（款）に分けた使い道です。' + kanTxt],
   ].forEach(([dt, dd]) => { dl.append(km.mk('dt', null, dt), km.mk('dd', null, dd)); });
   el.append(dl);
@@ -1909,12 +2004,28 @@ dash.draw('about-body', (el) => {
   const kuriNote = hasCustomKikinIppan
     ? '繰入金は財政調整基金および一般財源充当額を指定した基金を一般財源・その他を特定財源'
     : '繰入金は財政調整基金を一般財源・その他を特定財源';
+  const grantColLbl = M.category === 'prefecture' ? '国庫支出金' : '国県支出金';
+  const grantFlowTxt = M.category === 'prefecture'
+    ? '歳出側の国庫支出金には歳入の国庫支出金を充て'
+    : `歳出側の国県支出金には国庫支出金から先に充て、残りを${M.prefGrantName || '県支出金'}として${Number(M.koufukinToKenkokuThousand || 0) > 0 ? '（交付金の一部も国県支出金に含めて）' : ''}計算し`;
   const aboutNotes = [
-    'まん中から右への流れ（款ごとの一般財源・国県支出金・地方債・その他）は、予算書の総括表の数字そのままです。',
-    `予算書には収入ごとの一般財源・特定財源の内訳がないため、左からまん中への流れの一部は差額から推計しています（図では点線の縁）。具体的には、歳出側の国県支出金には国庫支出金から先に充て、残りを${M.prefGrantName || '県支出金'}として${Number(M.koufukinToKenkokuThousand || 0) > 0 ? '（交付金の一部も国県支出金に含めて）' : ''}計算し、${kuriNote}、${M.bondName || '市債'}で歳出側地方債を上回る分（臨時財政対策債等）は一般財源、その他の収入は一般財源合計からの逆算で振り分けています。${Number(M.taxToOtherThousand || 0) > 0 ? `${M.taxName || '市税'}のうち${km.yen(Number(M.taxToOtherThousand))}は、使い道が決まっている税（都市計画税など）として「その他の特定財源」に入れています。` : ''}`,
+    `まん中から右への流れ（款ごとの一般財源・${grantColLbl}・地方債・その他）は、予算書の総括表の数字そのままです。`,
+    `予算書には収入ごとの一般財源・特定財源の内訳がないため、左からまん中への流れの一部は差額から推計しています（図では点線の縁）。具体的には、${grantFlowTxt}、${kuriNote}、${M.bondName || '市債'}で歳出側地方債を上回る分（臨時財政対策債等）は一般財源、その他の収入は一般財源合計からの逆算で振り分けています。${Number(M.taxToOtherThousand || 0) > 0 ? `${M.taxName || '市税'}のうち${km.yen(Number(M.taxToOtherThousand))}は、使い道が決まっている税（都市計画税など）として「その他の特定財源」に入れています。` : ''}`,
     ...(otherKans.length ? [`見やすくするため、金額の小さい款（${otherKans.join('・')}）は「その他の款」としてまとめています。`] : []),
-    '年度途中の補正予算、特別会計（国民健康保険・介護保険など）と公営企業会計（水道・下水道など）は含んでいません。',
-    `${M.residentTerm || '市民'}1人あたりの金額は、住民基本台帳の人口で割ったものです。`,
+    M.category === 'prefecture'
+      ? '年度途中の補正予算、特別会計（国民健康保険・流域下水道・港湾整備など）と公営企業会計（水道・病院など）は含んでいません。'
+      : '年度途中の補正予算、特別会計（国民健康保険・介護保険など）と公営企業会計（水道・下水道など）は含んでいません。',
+    (() => {
+      const dateKey = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); return m ? (+m[1] * 10000 + +m[2] * 100 + +m[3]) : 0; };
+      const pops = (dash.data('population').data || []).slice().sort((a, b) => dateKey(b.date) - dateKey(a.date));
+      const basis = (pops[0] && pops[0].basis) || '住民基本台帳の人口';
+      const basisLbl = basis.endsWith('人口') ? basis : `${basis}の人口`;
+      const exNames = Array.isArray((CFG.tax || {}).excludeKan) ? CFG.tax.excludeKan : (M.category === 'prefecture' ? ['諸支出金'] : []);
+      const exHit = M.category === 'prefecture'
+        ? dash.data('exp_kan').data.filter((r) => exNames.includes(r.kan)).map((r) => r.kan)
+        : [];
+      return `${M.residentTerm || '市民'}1人あたりの金額は、${basisLbl}で割ったものです。${exHit.length ? `なお、予算総額には市町村への税交付金や他都道府県との清算金（${exHit.join('・')}）も含まれます。` : ''}`;
+    })(),
     '表示フォントに Google Fonts（Noto Sans JP）を読み込んでいるため、ページ閲覧時に Google へアクセスが発生します。',
   ];
   aboutNotes.forEach((t) => ul.append(km.mk('li', null, t)));
@@ -1923,8 +2034,10 @@ dash.draw('about-body', (el) => {
   if (F.zeikin !== false) {
     el.append(km.mk('h2', null, '「わたしの税金」について'));
     const uz = km.mk('ul');
-    const ratePct = Math.round((T.rate != null ? T.rate : 0.06) * 1000) / 10;
-    const kintoYen = (T.perCapita != null ? T.perCapita : 3000).toLocaleString('ja-JP');
+    const defRate = M.category === 'prefecture' ? 0.04 : (M.category === 'designated' ? 0.08 : 0.06);
+    const defKinto = M.category === 'prefecture' ? 1000 : 3000;
+    const ratePct = Math.round((T.rate != null ? T.rate : defRate) * 1000) / 10;
+    const kintoYen = (T.perCapita != null ? T.perCapita : defKinto).toLocaleString('ja-JP');
     [
       `給与収入だけの人を想定して、${M.fiscalYear || ''}の個人${taxLbl}を概算しています（${taxLbl}＝（課税所得×${ratePct}％−調整控除の${taxLbl}分）＋均等割${kintoYen}円、百円未満切り捨て）。`,
       '所得控除は、社会保険料（空欄なら年収の15％で概算）、入力した「そのほかの所得控除」、基礎控除、配偶者控除、扶養控除のみを入れています。所得金額調整控除（年収850万円超の子育て世帯等）、配偶者特別控除、特定親族特別控除、ひとり親控除、障害者控除、医療費控除、住宅ローン控除、ふるさと納税などの寄附金控除は入れていません。',
@@ -1939,9 +2052,13 @@ dash.draw('about-body', (el) => {
     el.append(km.mk('h2', null, '「比べる」「基金と財政」について'));
     const uc = km.mk('ul');
     [
-      '比較・基金の決算データは総務省「市町村別決算状況調」（普通会計）を、このページの運営者が加工して作成しています（総務省が作成したものではありません）。一般会計当初予算とは会計の範囲・時点（予算と決算）が異なります。',
-      '1人あたりの金額は、各年度の表に載っている住民基本台帳の人口（翌年1月1日）で割っています。高齢化率は総務省「住民基本台帳年齢階級別人口」から算出しています。',
-      ...(F.ruiji !== false ? ['「同じ区分の中央値」と「順位」は、総務省「類似団体別市町村財政指数表」の対象団体から本ページが独自に計算した値であり、総務省の公表値ではありません。'] : []),
+      `比較・基金の決算データは総務省「${M.category === 'prefecture' ? '都道府県決算状況調' : '市町村別決算状況調'}」（普通会計）を、このページの運営者が加工して作成しています（総務省が作成したものではありません）。一般会計当初予算とは会計の範囲・時点（予算と決算）が異なります。`,
+      ...(M.category === 'prefecture' ? ['地方債現在高は令和5年度決算から「他要因による変動」を含む総計が掲載されており、令和4年度以前（合計）と一部団体で集計範囲が異なります。'] : []),
+      ...(['prefecture', 'designated'].includes(M.category) ? ['総務省の決算統計では、満期一括償還地方債の償還に充てるための減債基金積立相当額は、地方債現在高および減債基金残高の双方から除かれています。'] : []),
+      M.category === 'prefecture'
+        ? '1人あたりの金額は、各年度の総務省「都道府県財政指数表」に載っている住民基本台帳の人口（翌年1月1日）で割っています。高齢化率は総務省「住民基本台帳年齢階級別人口」から算出しています。'
+        : '1人あたりの金額は、各年度の表に載っている住民基本台帳の人口（翌年1月1日）で割っています。高齢化率は総務省「住民基本台帳年齢階級別人口」から算出しています。',
+      ...(F.ruiji !== false ? [`「同じ区分の中央値」と「順位」は、総務省「${M.category === 'prefecture' ? '都道府県財政指数表' : '類似団体別市町村財政指数表'}」の対象団体から本ページが独自に計算した値であり、総務省の公表値ではありません。`] : []),
       `早期健全化基準（実質公債費比率25％、将来負担比率${SHORAI_KIJUN}％）は、地方公共団体の財政の健全化に関する法律に基づく基準です。`,
       '比較の数字は、一部事務組合・広域連合への委託範囲、施設の建て替え時期、観光地などの地域特性で大きく変わります。数字の大小だけで良い・悪いは決まりません。',
     ].forEach((t) => uc.append(km.mk('li', null, t)));
@@ -1975,9 +2092,12 @@ const CFG = window.SITE_CONFIG || {};
 const M = CFG.municipality || {};
 const T = CFG.tax || {};
 const km = window.km;
-const RATE = T.rate != null ? T.rate : 0.06;
-const ADJ_RATE = T.adjustmentRate != null ? T.adjustmentRate : 0.03;
-const KINTO = T.perCapita != null ? T.perCapita : 3000;
+const RATE = T.rate != null ? T.rate : (M.category === 'prefecture' ? 0.04 : (M.category === 'designated' ? 0.08 : 0.06));
+const ADJ_RATE = T.adjustmentRate != null ? T.adjustmentRate : (M.category === 'prefecture' ? 0.02 : (M.category === 'designated' ? 0.04 : 0.03));
+const DESIG_RATE = T.designatedCityRate != null ? T.designatedCityRate : null;
+const DESIG_ADJ_RATE = T.designatedCityAdjustmentRate != null ? T.designatedCityAdjustmentRate : (DESIG_RATE != null ? DESIG_RATE / 2 : null);
+const DESIG_LABEL = T.designatedCityLabel || '政令指定都市にお住まい';
+const KINTO = T.perCapita != null ? T.perCapita : (M.category === 'prefecture' ? 1000 : 3000);
 const WARI_BASE = T.wariBase != null ? T.wariBase : 350000;
 const WARI_ADD = T.wariAdd != null ? T.wariAdd : 320000;
 const KYUCHI_MAP = {1: [350000, 210000], 2: [315000, 189000], 3: [280000, 168000]};
@@ -1985,7 +2105,7 @@ const KYUCHI_VAL = KYUCHI_MAP[T.kyuchi];
 const KINTO_BASE = T.kintoBase != null ? T.kintoBase : (KYUCHI_VAL ? KYUCHI_VAL[0] : 280000);
 const KINTO_ADD = T.kintoAdd != null ? T.kintoAdd : (KYUCHI_VAL ? KYUCHI_VAL[1] : 168000);
 const TAX_LABEL = T.taxName || '市民税';
-const PREF_TAX_LABEL = T.prefTaxName || '県民税';
+const PREF_TAX_LABEL = T.prefTaxName || (M.category === 'prefecture' ? '市町村民税' : '県民税');
 const INCOME_Y = T.incomeYearLabel || '令和7年';
 const KYUYO_MIN_DED = T.kyuyoMinDeduction != null ? T.kyuyoMinDeduction : 650000;
 const KYUYO_MIN_THR = T.kyuyoMinThreshold != null ? T.kyuyoMinThreshold : 1900000;
@@ -2025,10 +2145,13 @@ function calc(i) {
   if (fuyo) steps.push(['扶養控除', -fuyo]);
   const kazei = Math.max(0, floorTo(shotoku - kojo, 1000));
   steps.push(['課税所得（千円未満切り捨て）', kazei]);
-  const RATE_BP = Math.round(RATE * 10000);
-  const ADJ_BP = Math.round(ADJ_RATE * 10000);
+  const activeRate = (M.category === 'prefecture' && DESIG_RATE != null && i.inDesig) ? DESIG_RATE : RATE;
+  const activeAdj = (M.category === 'prefecture' && DESIG_ADJ_RATE != null && i.inDesig) ? DESIG_ADJ_RATE : ADJ_RATE;
+  const activeRatePct = Math.round(activeRate * 1000) / 10;
+  const RATE_BP = Math.round(activeRate * 10000);
+  const ADJ_BP = Math.round(activeAdj * 10000);
   let wari = Math.floor(kazei * RATE_BP / 10000);
-  steps.push([`所得割（課税所得×${RATE_PCT}％）`, wari]);
+  steps.push([`所得割（課税所得×${activeRatePct}％）`, wari]);
   const diff = 50000 + haiguDiff + fuyoDiff;
   let chosei = 0;
   if (kazei > 0 && shotoku <= 25000000) {
@@ -2037,9 +2160,10 @@ function calc(i) {
   }
   if (chosei) steps.push([`調整控除（${TAX_LABEL}分）`, -chosei]);
   wari = Math.max(0, wari - chosei);
+  const activeKintoPair = (M.category === 'prefecture' && KYUCHI_MAP[i.kyuchi]) ? KYUCHI_MAP[i.kyuchi] : [KINTO_BASE, KINTO_ADD];
   const n = (i.spouse !== 'none' ? 1 : 0) + i.young + i.ippan + i.tokutei + i.rojin + i.doukyo;
   const noWari = shotoku <= WARI_BASE * (1 + n) + 100000 + (n ? WARI_ADD : 0);
-  const noKinto = shotoku <= KINTO_BASE * (1 + n) + 100000 + (n ? KINTO_ADD : 0);
+  const noKinto = shotoku <= activeKintoPair[0] * (1 + n) + 100000 + (n ? activeKintoPair[1] : 0);
   if (noWari) wari = 0;
   const kinto = noKinto ? 0 : KINTO;
   steps.push(['所得割（調整控除後）', wari]);
@@ -2054,7 +2178,7 @@ const PRESETS = [
   ['500万円・配偶者と小学生2人', {income: 500, spouse: 'yes', young: 2, ippan: 0, tokutei: 0, rojin: 0, doukyo: 0}],
   ['700万円・配偶者と高校生・大学生', {income: 700, spouse: 'yes', young: 0, ippan: 1, tokutei: 1, rojin: 0, doukyo: 0}],
 ];
-const st = {income: 400, shaho: null, other: 0, spouse: 'none', young: 0, ippan: 0, tokutei: 0, rojin: 0, doukyo: 0};
+const st = {income: 400, shaho: null, other: 0, spouse: 'none', young: 0, ippan: 0, tokutei: 0, rojin: 0, doukyo: 0, inDesig: false, kyuchi: T.kyuchi || 1};
 
 function form(onChange) {
   const f = km.mk('form', 'km-card km-form');
@@ -2076,6 +2200,25 @@ function form(onChange) {
     return l;
   };
   f.append(num('給与の年収（税込み・額面）', 'income', '万円', `${INCOME_Y}1〜12月の給与の合計。源泉徴収票の「支払金額」。`));
+  if (M.category === 'prefecture' && DESIG_RATE != null) {
+    const dl = km.mk('label', null, 'お住まいの市町村');
+    const ds = km.mk('select');
+    const stdPct = Math.round(RATE * 1000) / 10, desPct = Math.round(DESIG_RATE * 1000) / 10;
+    [['std', `一般の市町村（所得割 ${stdPct}％）`], ['desig', `${DESIG_LABEL}（所得割 ${desPct}％）`]].forEach(([v, t]) => { const o = km.mk('option', null, t); o.value = v; ds.append(o); });
+    ds.value = st.inDesig ? 'desig' : 'std';
+    ds.addEventListener('change', () => { st.inDesig = ds.value === 'desig'; onChange(false); });
+    dl.append(ds, km.mk('span', 'hint', `政令指定都市にお住まいの方は、税源移譲により${TAX_LABEL}の所得割が2％（市民税が8％）になります。`));
+    f.append(dl);
+  }
+  if (M.category === 'prefecture') {
+    const kl = km.mk('label', null, (String(M.code || '').startsWith('13') || M.type === '都') ? 'お住まいの区市町村の級地（非課税基準）' : 'お住まいの市町村の級地（非課税基準）');
+    const ks = km.mk('select');
+    [[1, '1級地（大都市・一部県庁所在地など）'], [2, '2級地（多くの県庁所在地・中核市など）'], [3, '3級地（その他市町村）']].forEach(([v, t]) => { const o = km.mk('option', null, t); o.value = String(v); ks.append(o); });
+    ks.value = String(st.kyuchi);
+    ks.addEventListener('change', () => { st.kyuchi = Number(ks.value); onChange(false); });
+    kl.append(ks, km.mk('span', 'hint', '均等割の非課税基準はお住まいの市町村の級地によって異なります。正確な級地はお住まいの市町村の公式ページで確認してください。'));
+    f.append(kl);
+  }
   f.append(num('社会保険料', 'shaho', '万円', '空欄なら年収の15％で概算。源泉徴収票の「社会保険料等の金額」を入れると正確になります。', '自動'));
   f.append(num('そのほかの所得控除', 'other', '万円', '生命保険料控除・地震保険料控除など（住民税の額）。わからなければ0。'));
   const sp = km.mk('label', null, '配偶者');
@@ -2101,7 +2244,7 @@ function result(box, kan, liveEl) {
   box.textContent = '';
   const inc = Math.round(st.income * 10000);
   const shaho = st.shaho == null ? Math.round(inc * 0.15) : Math.round(st.shaho * 10000);
-  const r = calc({income: inc, shaho, other: Math.round((st.other || 0) * 10000), spouse: st.spouse, young: st.young, ippan: st.ippan, tokutei: st.tokutei, rojin: st.rojin, doukyo: st.doukyo});
+  const r = calc({income: inc, shaho, other: Math.round((st.other || 0) * 10000), spouse: st.spouse, young: st.young, ippan: st.ippan, tokutei: st.tokutei, rojin: st.rojin, doukyo: st.doukyo, inDesig: st.inDesig, kyuchi: st.kyuchi});
   if (liveEl) liveEl.textContent = `${M.name || ''}に納める${TAX_LABEL}の年額目安は${yen(r.total)}円（月あたり約${yen(r.total / 12)}円）です。`;
   const top = km.mk('div', 'total');
   top.append(km.mk('div', 'k', `${M.name || ''}に納める${TAX_LABEL}（年額の目安）`));
@@ -2117,8 +2260,11 @@ function result(box, kan, liveEl) {
   box.append(km.mk('p', 'sub', sub));
   if (r.total > 0) {
     box.append(km.mk('h3', null, 'そのうち…'));
-    const ippanTotal = kan.reduce((a, k) => a + Number(k.ippan || 0), 0) || 1;
-    const rows = kan.filter((k) => Number(k.ippan || 0) > 0).map((k) => ({n: k.kan, a: r.total * Number(k.ippan) / ippanTotal})).sort((a, b) => b.a - a.a);
+    const excludeKan = new Set(Array.isArray(T.excludeKan) ? T.excludeKan : (M.category === 'prefecture' ? ['諸支出金'] : []));
+    const allocKan = kan.filter((k) => Number(k.ippan || 0) > 0 && !excludeKan.has(k.kan));
+    const targetKan = allocKan.length ? allocKan : kan.filter((k) => Number(k.ippan || 0) > 0);
+    const ippanTotal = targetKan.reduce((a, k) => a + Number(k.ippan || 0), 0) || 1;
+    const rows = targetKan.map((k) => ({n: k.kan, a: r.total * Number(k.ippan) / ippanTotal})).sort((a, b) => b.a - a.a);
     const show = rows.slice(0, 7), rest = rows.slice(7);
     const restAmt = r.total - show.reduce((a, x) => a + Math.round(x.a / 100) * 100, 0);
     const max = (show[0] && show[0].a) || 1;
@@ -2135,6 +2281,9 @@ function result(box, kan, liveEl) {
     if (rest.length) {
       const restNames = rest.slice(0, 4).map((x) => x.n.replace(/費$/, '')).join('・') + (rest.length > 4 ? 'など' : '');
       box.append(km.mk('p', 'km-zrest', `ほか ${restNames} ${yen(Math.max(0, restAmt))}円`));
+    }
+    if (excludeKan.size && kan.some((k) => excludeKan.has(k.kan) && Number(k.ippan || 0) > 0)) {
+      box.append(km.mk('p', 'km-note', `※ 市町村への税交付金・他都道府県との清算金など（${[...excludeKan].join('・')}）は、${M.type || '県'}独自の使途ではないため按分から除いています。`));
     }
   }
   const det = km.mk('details', 'km-zsteps');
