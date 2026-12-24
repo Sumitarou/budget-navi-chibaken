@@ -1,182 +1,62 @@
 [
  {
-  "kan": "市税",
-  "kou": "市民税",
-  "amount": 3400000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "法人事業税",
+  "amount": 188523000
  },
  {
-  "kan": "市税",
-  "kou": "固定資産税",
-  "amount": 3300000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "法人県民税",
+  "amount": 17575000
  },
  {
-  "kan": "市税",
-  "kou": "軽自動車税",
-  "amount": 250000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "個人県民税均等割・所得割",
+  "amount": 293783000
  },
  {
-  "kan": "市税",
-  "kou": "市たばこ税",
-  "amount": 450000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "個人県民税配当割",
+  "amount": 18163000
  },
  {
-  "kan": "市税",
-  "kou": "都市計画税",
-  "amount": 400000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "個人県民税株式等譲渡所得割",
+  "amount": 23946000
  },
  {
-  "kan": "地方譲与税",
-  "kou": "自動車重量譲与税",
-  "amount": 200000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "地方消費税",
+  "amount": 342585000
  },
  {
-  "kan": "地方譲与税",
-  "kou": "森林環境譲与税",
-  "amount": 80000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "自動車税環境性能割",
+  "amount": 1000
  },
  {
-  "kan": "利子割交付金",
-  "kou": "利子割交付金",
-  "amount": 10000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "自動車税種別割",
+  "amount": 72010000
  },
  {
-  "kan": "配当割交付金",
-  "kou": "配当割交付金",
-  "amount": 30000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "軽油引取税",
+  "amount": 20021000
  },
  {
-  "kan": "株式等譲渡所得割交付金",
-  "kou": "株式等譲渡所得割交付金",
-  "amount": 30000,
-  "isSample": true
- },
- {
-  "kan": "法人事業税交付金",
-  "kou": "法人事業税交付金",
-  "amount": 120000,
-  "isSample": true
- },
- {
-  "kan": "地方消費税交付金",
-  "kou": "地方消費税交付金",
-  "amount": 1250000,
-  "isSample": true
- },
- {
-  "kan": "地方特例交付金",
-  "kou": "地方特例交付金",
-  "amount": 80000,
-  "isSample": true
+  "kan": "県税",
+  "kou": "その他",
+  "amount": 51717000
  },
  {
   "kan": "地方交付税",
-  "kou": "地方交付税",
-  "amount": 5800000,
-  "isSample": true
+  "kou": "普通交付税",
+  "amount": 223000000
  },
  {
-  "kan": "分担金及び負担金",
-  "kou": "負担金",
-  "amount": 150000,
-  "isSample": true
- },
- {
-  "kan": "使用料及び手数料",
-  "kou": "使用料",
-  "amount": 240000,
-  "isSample": true
- },
- {
-  "kan": "使用料及び手数料",
-  "kou": "手数料",
-  "amount": 180000,
-  "isSample": true
- },
- {
-  "kan": "国庫支出金",
-  "kou": "国庫負担金",
-  "amount": 3200000,
-  "isSample": true
- },
- {
-  "kan": "国庫支出金",
-  "kou": "国庫補助金",
-  "amount": 2950000,
-  "isSample": true
- },
- {
-  "kan": "国庫支出金",
-  "kou": "委託金",
-  "amount": 50000,
-  "isSample": true
- },
- {
-  "kan": "県支出金",
-  "kou": "県負担金",
-  "amount": 1050000,
-  "isSample": true
- },
- {
-  "kan": "県支出金",
-  "kou": "県補助金",
-  "amount": 650000,
-  "isSample": true
- },
- {
-  "kan": "県支出金",
-  "kou": "委託金",
-  "amount": 100000,
-  "isSample": true
- },
- {
-  "kan": "財産収入",
-  "kou": "財産運用収入",
-  "amount": 120000,
-  "isSample": true
- },
- {
-  "kan": "寄附金",
-  "kou": "寄附金",
-  "amount": 550000,
-  "isSample": true
- },
- {
-  "kan": "繰入金",
-  "kou": "基金繰入金",
-  "amount": 2100000,
-  "isSample": true
- },
- {
-  "kan": "繰越金",
-  "kou": "繰越金",
-  "amount": 300000,
-  "isSample": true
- },
- {
-  "kan": "諸収入",
-  "kou": "貸付金元利収入",
-  "amount": 600000,
-  "isSample": true
- },
- {
-  "kan": "諸収入",
-  "kou": "雑入",
-  "amount": 360000,
-  "isSample": true
- },
- {
-  "kan": "市債",
-  "kou": "市債",
-  "amount": 2000000,
-  "isSample": true
+  "kan": "地方交付税",
+  "kou": "特別交付税",
+  "amount": 1000000
  }
 ]
