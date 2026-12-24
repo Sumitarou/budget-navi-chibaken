@@ -1,5 +1,5 @@
 {
-  "isSample": true,
+  "isSample": false,
   "projectsMode": "none",
   "site": {
     "name": "まるっと予算ナビ＠千葉県",
@@ -42,7 +42,7 @@
     "disclaimer": "このページは千葉県の公式サイトではありません。数字は当初予算（年度はじめの計画）であり、年度途中の補正予算や決算とは異なります。千葉県が公開している資料をもとに、出典を明記して作成しています。"
   },
   "theme": {
-    "primary": "#2f6f8f",
+    "primary": "#256d8a",
     "primaryAccent": "#1e526d",
     "gradientStart": "#8ecae6",
     "gradientEnd": "#cde7f0",
