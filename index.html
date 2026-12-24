@@ -77,6 +77,9 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
 @media (max-width: 40rem) { .km-top { position: static; } }
 
 .km-head { padding: 24px 4px 20px; }
+.km-hero { margin: 0 0 20px; min-width: 0; }
+.km-hero img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 20px; }
+@media (max-width: 40rem) { .km-head { padding: 16px 0 16px; } .km-hero { margin-bottom: 16px; } .km-hero img { border-radius: 12px; } }
 .km h1 { font-size: 28px; line-height: 1.4; font-weight: 700; letter-spacing: normal; margin: 0 0 4px; }
 .km-meta { font-size: 14px; font-weight: 500; color: var(--theme-text-muted); margin: 0; }
 .km-lead { margin: 12px 0 16px; max-width: 52rem; font-weight: 500; }
@@ -329,6 +332,7 @@ body { margin: 0; min-height: 100vh; background: var(--theme-bg-dashboard); colo
   <main>
 
   <section class="km-head" data-mode-only="budget">
+    <figure class="km-hero"><img src="og.png" alt="まるっと予算ナビ＠千葉県　令和8年度 一般会計当初予算 2兆2,534.9億円の使いみち" width="1200" height="630" fetchpriority="high"></figure>
     <h1 id="top"><span data-cfg="municipality.fiscalYear"></span> <span data-cfg="municipality.name"></span> 一般会計 当初予算</h1>
     <p class="km-meta"><span data-cfg="municipality.budgetSourceLabel"></span>から作成</p>
     <p class="km-lead"><span data-cfg="municipality.fiscalYear"></span>の<span data-cfg="municipality.name"></span>一般会計の当初予算は <b data-draw="s-total" data-source="c_summary" data-field="total_yen">—</b>。前年度<span data-draw="s-dir">—</span>。<span data-draw="s-upwrap">—</span></p>
