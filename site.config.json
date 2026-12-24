@@ -1,6 +1,6 @@
 {
   "isSample": true,
-  "projectsMode": "excerpt",
+  "projectsMode": "none",
   "site": {
     "name": "まるっと予算ナビ＠千葉県",
     "shortName": "千葉県の予算",
@@ -57,13 +57,13 @@
     "rowHighlight": "#eef5f9"
   },
   "features": {
-    "hojo": true,
+    "hojo": false,
     "zeikin": true,
-    "kinrin": true,
-    "ruiji": true,
-    "kikin": true,
-    "kenCompare": true,
-    "choki": true,
+    "kinrin": false,
+    "ruiji": false,
+    "kikin": false,
+    "kenCompare": false,
+    "choki": false,
     "gikai": false,
     "prevKessan": false
   },
