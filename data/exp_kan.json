@@ -6,8 +6,8 @@
   "prev": 2847000,
   "kenkoku": 0,
   "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "sonota": 28,
+  "ippan": 2850038,
   "group": "その他の款"
  },
  {
@@ -15,10 +15,10 @@
   "kan": "総務費",
   "amount": 168498850,
   "prev": 143042000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 26499690,
+  "chihousai": 18483600,
+  "sonota": 12389568,
+  "ippan": 111125992,
   "group": "総務費"
  },
  {
@@ -26,10 +26,10 @@
   "kan": "民生費",
   "amount": 416709254,
   "prev": 389978000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 17513635,
+  "chihousai": 14022433,
+  "sonota": 11522613,
+  "ippan": 373650573,
   "group": "民生費"
  },
  {
@@ -37,10 +37,10 @@
   "kan": "衛生費",
   "amount": 89915587,
   "prev": 92386000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 23644347,
+  "chihousai": 1437800,
+  "sonota": 6547771,
+  "ippan": 58285669,
   "group": "衛生費"
  },
  {
@@ -48,10 +48,10 @@
   "kan": "環境費",
   "amount": 9265410,
   "prev": 9242000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 646892,
+  "chihousai": 140200,
+  "sonota": 2623635,
+  "ippan": 5854683,
   "group": "その他の款"
  },
  {
@@ -59,10 +59,10 @@
   "kan": "労働費",
   "amount": 4807396,
   "prev": 5164000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 1893621,
+  "chihousai": 502700,
+  "sonota": 252525,
+  "ippan": 2158550,
   "group": "その他の款"
  },
  {
@@ -70,10 +70,10 @@
   "kan": "農林水産業費",
   "amount": 64247203,
   "prev": 59562000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 19677516,
+  "chihousai": 11302600,
+  "sonota": 8510846,
+  "ippan": 24756241,
   "group": "農林水産業費"
  },
  {
@@ -81,10 +81,10 @@
   "kan": "商工費",
   "amount": 259909810,
   "prev": 317708000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 610920,
+  "chihousai": 970400,
+  "sonota": 241608793,
+  "ippan": 16719697,
   "group": "商工費"
  },
  {
@@ -92,10 +92,10 @@
   "kan": "土木費",
   "amount": 166313423,
   "prev": 158520000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 28578933,
+  "chihousai": 87063700,
+  "sonota": 18904885,
+  "ippan": 31765905,
   "group": "土木費"
  },
  {
@@ -103,10 +103,10 @@
   "kan": "警察費",
   "amount": 163594516,
   "prev": 154720000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 9820107,
+  "chihousai": 5645800,
+  "sonota": 8986628,
+  "ippan": 139141981,
   "group": "警察費"
  },
  {
@@ -114,10 +114,10 @@
   "kan": "教育費",
   "amount": 438571283,
   "prev": 397214000,
-  "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "kenkoku": 83002578,
+  "chihousai": 14726400,
+  "sonota": 24915179,
+  "ippan": 315927126,
   "group": "教育費"
  },
  {
@@ -125,10 +125,10 @@
   "kan": "災害復旧費",
   "amount": 2393092,
   "prev": 2393000,
-  "kenkoku": 0,
-  "chihousai": 0,
+  "kenkoku": 1513534,
+  "chihousai": 642700,
   "sonota": 0,
-  "ippan": 0,
+  "ippan": 236858,
   "group": "その他の款"
  },
  {
@@ -138,8 +138,8 @@
   "prev": 234191000,
   "kenkoku": 0,
   "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "sonota": 11782754,
+  "ippan": 221384915,
   "group": "公債費"
  },
  {
@@ -148,9 +148,9 @@
   "amount": 232243646,
   "prev": 219830000,
   "kenkoku": 0,
-  "chihousai": 0,
-  "sonota": 0,
-  "ippan": 0,
+  "chihousai": 125100,
+  "sonota": 85246,
+  "ippan": 232033300,
   "group": "諸支出金"
  },
  {
@@ -161,7 +161,7 @@
   "kenkoku": 0,
   "chihousai": 0,
   "sonota": 0,
-  "ippan": 0,
+  "ippan": 1000000,
   "group": "その他の款"
  }
 ]
