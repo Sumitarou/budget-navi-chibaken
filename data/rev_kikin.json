@@ -1,12 +1,92 @@
 [
  {
-  "fund": "特別会計繰入金",
-  "type": "kaikei",
-  "amount": 109311665
+  "fund": "財政調整基金",
+  "type": "zaicho",
+  "amount": 99000000
  },
  {
-  "fund": "基金繰入金",
+  "fund": "中小企業施設設備整備資金",
+  "type": "kaikei",
+  "amount": 7858
+ },
+ {
+  "fund": "就農支援資金",
+  "type": "kaikei",
+  "amount": 1168
+ },
+ {
+  "fund": "母子父子寡婦福祉資金",
+  "type": "kaikei",
+  "amount": 65209
+ },
+ {
+  "fund": "県債管理事業",
+  "type": "kaikei",
+  "amount": 10237430
+ },
+ {
+  "fund": "災害復興・地域再生基金",
   "type": "other",
-  "amount": 48117722
+  "amount": 10563162
+ },
+ {
+  "fund": "県有施設長寿命化等推進基金",
+  "type": "other",
+  "amount": 12134507
+ },
+ {
+  "fund": "災害救助基金",
+  "type": "other",
+  "amount": 5000
+ },
+ {
+  "fund": "地域医療介護総合確保基金",
+  "type": "other",
+  "amount": 12408160
+ },
+ {
+  "fund": "安心こども基金",
+  "type": "other",
+  "amount": 127478
+ },
+ {
+  "fund": "社会福祉・医療施設整備等推進基金",
+  "type": "other",
+  "amount": 1264409
+ },
+ {
+  "fund": "地域環境保全基金",
+  "type": "other",
+  "amount": 72178
+ },
+ {
+  "fund": "中山間地域農村活性化基金",
+  "type": "other",
+  "amount": 18471
+ },
+ {
+  "fund": "森林整備担い手対策及び市町村支援等推進基金",
+  "type": "other",
+  "amount": 192699
+ },
+ {
+  "fund": "公立学校情報機器整備基金",
+  "type": "other",
+  "amount": 4517804
+ },
+ {
+  "fund": "警察本部庁舎建設基金",
+  "type": "other",
+  "amount": 747354
+ },
+ {
+  "fund": "県立学校チャレンジ応援基金",
+  "type": "other",
+  "amount": 28500
+ },
+ {
+  "fund": "退職手当基金",
+  "type": "other",
+  "amount": 6038000
  }
 ]
