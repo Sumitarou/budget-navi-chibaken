@@ -2,7 +2,7 @@
  {
   "no": 1,
   "kan": "議会費",
-  "amount": 2850000,
+  "amount": 2850066,
   "prev": 2847000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -13,7 +13,7 @@
  {
   "no": 2,
   "kan": "総務費",
-  "amount": 168499000,
+  "amount": 168498850,
   "prev": 143042000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -24,7 +24,7 @@
  {
   "no": 3,
   "kan": "民生費",
-  "amount": 416709000,
+  "amount": 416709254,
   "prev": 389978000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -35,7 +35,7 @@
  {
   "no": 4,
   "kan": "衛生費",
-  "amount": 89916000,
+  "amount": 89915587,
   "prev": 92386000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -46,7 +46,7 @@
  {
   "no": 5,
   "kan": "環境費",
-  "amount": 9265000,
+  "amount": 9265410,
   "prev": 9242000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -57,7 +57,7 @@
  {
   "no": 6,
   "kan": "労働費",
-  "amount": 4807000,
+  "amount": 4807396,
   "prev": 5164000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -68,7 +68,7 @@
  {
   "no": 7,
   "kan": "農林水産業費",
-  "amount": 64247000,
+  "amount": 64247203,
   "prev": 59562000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -79,7 +79,7 @@
  {
   "no": 8,
   "kan": "商工費",
-  "amount": 259910000,
+  "amount": 259909810,
   "prev": 317708000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -90,7 +90,7 @@
  {
   "no": 9,
   "kan": "土木費",
-  "amount": 166313000,
+  "amount": 166313423,
   "prev": 158520000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -101,7 +101,7 @@
  {
   "no": 10,
   "kan": "警察費",
-  "amount": 163595000,
+  "amount": 163594516,
   "prev": 154720000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -112,7 +112,7 @@
  {
   "no": 11,
   "kan": "教育費",
-  "amount": 438571000,
+  "amount": 438571283,
   "prev": 397214000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -123,7 +123,7 @@
  {
   "no": 12,
   "kan": "災害復旧費",
-  "amount": 2393000,
+  "amount": 2393092,
   "prev": 2393000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -134,7 +134,7 @@
  {
   "no": 13,
   "kan": "公債費",
-  "amount": 233168000,
+  "amount": 233167669,
   "prev": 234191000,
   "kenkoku": 0,
   "chihousai": 0,
@@ -145,7 +145,7 @@
  {
   "no": 14,
   "kan": "諸支出金",
-  "amount": 232244000,
+  "amount": 232243646,
   "prev": 219830000,
   "kenkoku": 0,
   "chihousai": 0,

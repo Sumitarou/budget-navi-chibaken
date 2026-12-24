@@ -1,1 +1,3 @@
-﻿fund,amount,prev
+﻿fund,type,amount
+特別会計繰入金,kaikei,109311665
+基金繰入金,other,48117722
